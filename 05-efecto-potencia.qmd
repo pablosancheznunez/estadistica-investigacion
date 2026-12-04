@@ -204,6 +204,12 @@ Opciones: colaborar con otros grupos para aumentar la muestra, usar un diseño i
 Se multiplica aproximadamente por cuatro, porque el tamaño muestral depende del inverso del cuadrado del efecto.
 :::
 
+**Intermedio.** Si solo puedes reclutar 30 personas por grupo, ¿qué efecto mínimo (d de Cohen) podrías detectar con una potencia del 80 %?
+
+::: {.webex-solution boton="Ver solución"}
+`power.t.test(n = 30, power = 0.8, sd = 1)$delta` da d ≈ 0,74, un efecto grande. Es un análisis de sensibilidad: si los efectos plausibles en tu campo son menores, el estudio no podrá detectarlos y conviene decirlo.
+:::
+
 **Avanzado.** Calcula con `power.t.test` el tamaño muestral para d = 0,2, 0,5 y 0,8 y comenta qué implicaciones tiene para tu investigación.
 
 ::: {.webex-solution boton="Ver solución"}

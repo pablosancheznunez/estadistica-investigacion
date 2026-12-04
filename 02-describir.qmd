@@ -203,6 +203,12 @@ Regla práctica: con distribuciones asimétricas, informa de la **mediana y el r
 La mediana: los ingresos son muy asimétricos y unos pocos valores muy altos elevan la media.
 :::
 
+**Intermedio.** Calcula la media y la mediana de 2, 3, 3, 4 y 18. ¿Cuál resume mejor estos datos?
+
+::: {.webex-solution boton="Ver solución"}
+Media = 6; mediana = 3. La mediana resume mejor el valor típico, porque la media se desplaza por el valor extremo (18). Con datos asimétricos, informa de la mediana y del rango intercuartílico.
+:::
+
 **Avanzado.** Con el conjunto `estudio.csv` del libro, describe la variable `horas` con medidas y un gráfico adecuados y justifica la elección.
 
 ::: {.webex-solution boton="Ver solución"}

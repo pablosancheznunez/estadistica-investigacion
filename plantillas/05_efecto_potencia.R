@@ -1,6 +1,6 @@
 # Capítulo 5. Tamaño del efecto y potencia
 # Estadística para la investigación
-# Pablo Sánchez-Núñez (UC3M) · https://doi.org/
+# Pablo Sánchez-Núñez (UC3M) · https://doi.org/10.5281/zenodo.24534415
 # Licencia del código: MIT · Libro: https://pablosancheznunez.com/estadistica-investigacion/
 #
 # Script con todo el código del capítulo, para ejecutarlo en RStudio o Positron.

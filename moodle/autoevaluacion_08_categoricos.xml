@@ -1,0 +1,228 @@
+<?xml version="1.0" ?>
+<quiz>
+  <question type="category">
+    <category>
+      <text>$course$/top/Estadística (libro)/Capítulo 8. Datos categóricos: tablas, riesgos y odds</text>
+    </category>
+  </question>
+  <question type="multichoice">
+    <name>
+      <text>Capítulo 8. Datos categóricos: tablas, riesgos y odds · P1</text>
+    </name>
+    <questiontext format="html">
+      <text><![CDATA[<p>En una tabla de contingencia, cada celda contiene ____</p>]]></text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text><![CDATA[Cuántos casos tienen a la vez esas dos categorías.]]></text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <single>true</single>
+    <shuffleanswers>true</shuffleanswers>
+    <answernumbering>abc</answernumbering>
+    <answer fraction="0" format="html">
+      <text><![CDATA[una media]]></text>
+      <feedback format="html">
+        <text/>
+      </feedback>
+    </answer>
+    <answer fraction="100" format="html">
+      <text><![CDATA[un recuento de casos]]></text>
+      <feedback format="html">
+        <text/>
+      </feedback>
+    </answer>
+    <answer fraction="0" format="html">
+      <text><![CDATA[una correlación]]></text>
+      <feedback format="html">
+        <text/>
+      </feedback>
+    </answer>
+  </question>
+  <question type="shortanswer">
+    <name>
+      <text>Capítulo 8. Datos categóricos: tablas, riesgos y odds · P2</text>
+    </name>
+    <questiontext format="html">
+      <text><![CDATA[<p>Para comparar grupos de distinto tamaño conviene mirar las proporciones dentro de cada ____</p>]]></text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text><![CDATA[Proporciones por fila, si los grupos están en las filas.]]></text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <usecase>0</usecase>
+    <answer fraction="100" format="moodle_auto_format">
+      <text>grupo</text>
+      <feedback>
+        <text/>
+      </feedback>
+    </answer>
+  </question>
+  <question type="multichoice">
+    <name>
+      <text>Capítulo 8. Datos categóricos: tablas, riesgos y odds · P3</text>
+    </name>
+    <questiontext format="html">
+      <text><![CDATA[<p>Con 85 % frente a 75 %, el riesgo relativo es ____</p>]]></text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text><![CDATA[0,85 / 0,75 = 1,13. La diferencia es 0,10 y la OR, 1,89.]]></text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <single>true</single>
+    <shuffleanswers>true</shuffleanswers>
+    <answernumbering>abc</answernumbering>
+    <answer fraction="0" format="html">
+      <text><![CDATA[0,10]]></text>
+      <feedback format="html">
+        <text/>
+      </feedback>
+    </answer>
+    <answer fraction="100" format="html">
+      <text><![CDATA[1,13]]></text>
+      <feedback format="html">
+        <text/>
+      </feedback>
+    </answer>
+    <answer fraction="0" format="html">
+      <text><![CDATA[1,89]]></text>
+      <feedback format="html">
+        <text/>
+      </feedback>
+    </answer>
+  </question>
+  <question type="truefalse">
+    <name>
+      <text>Capítulo 8. Datos categóricos: tablas, riesgos y odds · P4</text>
+    </name>
+    <questiontext format="html">
+      <text><![CDATA[<p>Cuando el resultado es frecuente, la <em>odds ratio</em> se parece mucho al riesgo relativo. ____</p>]]></text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text><![CDATA[Solo se parecen si el resultado es raro; si es frecuente, la OR exagera.]]></text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <answer fraction="0" format="moodle_auto_format">
+      <text>true</text>
+      <feedback>
+        <text/>
+      </feedback>
+    </answer>
+    <answer fraction="100" format="moodle_auto_format">
+      <text>false</text>
+      <feedback>
+        <text/>
+      </feedback>
+    </answer>
+  </question>
+  <question type="shortanswer">
+    <name>
+      <text>Capítulo 8. Datos categóricos: tablas, riesgos y odds · P5</text>
+    </name>
+    <questiontext format="html">
+      <text><![CDATA[<p>La frecuencia esperada de una celda es total de fila por total de columna dividido entre el ____</p>]]></text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text><![CDATA[Es lo que esperaríamos si las variables fueran independientes.]]></text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <usecase>0</usecase>
+    <answer fraction="100" format="moodle_auto_format">
+      <text>total</text>
+      <feedback>
+        <text/>
+      </feedback>
+    </answer>
+  </question>
+  <question type="shortanswer">
+    <name>
+      <text>Capítulo 8. Datos categóricos: tablas, riesgos y odds · P6</text>
+    </name>
+    <questiontext format="html">
+      <text><![CDATA[<p>Si alguna frecuencia esperada es menor que 5, conviene usar la prueba exacta de ____</p>]]></text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text><![CDATA[La aproximación de chi-cuadrado no es fiable con esperadas pequeñas.]]></text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <usecase>0</usecase>
+    <answer fraction="100" format="moodle_auto_format">
+      <text>Fisher</text>
+      <feedback>
+        <text/>
+      </feedback>
+    </answer>
+  </question>
+  <question type="truefalse">
+    <name>
+      <text>Capítulo 8. Datos categóricos: tablas, riesgos y odds · P7</text>
+    </name>
+    <questiontext format="html">
+      <text><![CDATA[<p>Un <em>p</em> = 0,25 demuestra que la tutoría no tiene efecto. ____</p>]]></text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text><![CDATA[Indica que los datos son compatibles con el azar; el intervalo incluye efectos importantes.]]></text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <answer fraction="0" format="moodle_auto_format">
+      <text>true</text>
+      <feedback>
+        <text/>
+      </feedback>
+    </answer>
+    <answer fraction="100" format="moodle_auto_format">
+      <text>false</text>
+      <feedback>
+        <text/>
+      </feedback>
+    </answer>
+  </question>
+  <question type="multichoice">
+    <name>
+      <text>Capítulo 8. Datos categóricos: tablas, riesgos y odds · P8</text>
+    </name>
+    <questiontext format="html">
+      <text><![CDATA[<p>¿Qué indica un residuo estandarizado de 3 en una celda?</p>]]></text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text><![CDATA[Los residuos mayores que 2 en valor absoluto señalan dónde está la asociación.]]></text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <single>true</single>
+    <shuffleanswers>true</shuffleanswers>
+    <answernumbering>abc</answernumbering>
+    <answer fraction="0" format="html">
+      <text><![CDATA[Que esa celda tiene un error de cálculo]]></text>
+      <feedback format="html">
+        <text/>
+      </feedback>
+    </answer>
+    <answer fraction="100" format="html">
+      <text><![CDATA[Que en esa celda hay bastantes más casos de los esperados si las variables fueran independientes]]></text>
+      <feedback format="html">
+        <text/>
+      </feedback>
+    </answer>
+    <answer fraction="0" format="html">
+      <text><![CDATA[Que la prueba de chi-cuadrado no es válida]]></text>
+      <feedback format="html">
+        <text/>
+      </feedback>
+    </answer>
+  </question>
+</quiz>

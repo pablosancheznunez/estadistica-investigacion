@@ -208,6 +208,12 @@ Informe completo: diferencia de 3 puntos, IC 95 % [0,2; 5,8], d de Cohen ≈ 0,3
 No: un resultado no significativo no demuestra la ausencia de efecto. Puede deberse a poca potencia; hay que mirar el intervalo de confianza para ver qué efectos son compatibles con los datos.
 :::
 
+**Intermedio.** Si haces 20 contrastes independientes con α = 0,05 y ningún efecto existe en realidad, ¿qué probabilidad hay de obtener al menos un resultado significativo?
+
+::: {.webex-solution boton="Ver solución"}
+1 − 0,95²⁰ ≈ 0,64. Casi dos de cada tres veces encontrarías algún «hallazgo» por puro azar. Por eso hay que corregir por comparaciones múltiples o preregistrar qué contrastes son los principales.
+:::
+
 **Avanzado.** Busca en un artículo de tu campo un resultado con valor p y reescribe su descripción con tamaño del efecto e intervalo de confianza.
 
 ::: {.webex-solution boton="Ver solución"}

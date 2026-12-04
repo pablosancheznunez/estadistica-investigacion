@@ -4,13 +4,13 @@ engine: markdown
 
 # Guía para el profesorado {#sec-guia}
 
-El libro sirve como manual de un curso de doctorado de estadística aplicada de unas 30-40 horas (siete sesiones de 4-5 horas) o como material autónomo. No exige conocimientos previos de R.
+El libro sirve como manual de un curso de doctorado de estadística aplicada de unas 40-50 horas (nueve sesiones de 4-5 horas) o como material autónomo. No exige conocimientos previos de R.
 
 ## Propuesta de evaluación
 
 | Actividad | Peso orientativo | Apoyo en el libro |
 |---|---|---|
-| Retos evaluables (elegir 5 de 7) | 60 % | Un reto por capítulo, con rúbrica en la plantilla de entrega |
+| Retos evaluables (elegir 6 de 9) | 60 % | Un reto por capítulo, con rúbrica en la plantilla de entrega |
 | Análisis final con datos propios | 30 % | Integra los retos 1, 3, 5 y 6 |
 | Autoevaluaciones y actividades | 10 % | En cada capítulo y en Aula Global |
 
@@ -45,3 +45,7 @@ python3 herramientas/pdf.py             # PDF y EPUB
 quarto render
 python3 herramientas/diapositivas.py    # diapositivas de clase
 ```
+
+## Editar y ampliar el libro
+
+Cada página tiene el enlace **Editar esta página** (columna derecha): abre el capítulo en GitHub, donde puedes cambiarlo y guardarlo. La web se actualiza sola en unos 30 minutos. La guía [Cómo editar y ampliar el libro](https://github.com/pablosancheznunez/estadistica-investigacion/blob/main/COMO-EDITAR.md) explica dónde está cada cosa y cómo crear actividades nuevas copiando y adaptando ejemplos.

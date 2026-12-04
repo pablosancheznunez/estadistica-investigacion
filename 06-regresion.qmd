@@ -212,6 +212,12 @@ Modelo: `nota ~ horas + sueno` con los datos del libro. Supongamos que el result
 Que, a igualdad de horas de estudio, cada hora adicional de sueño se asocia con 0,3 puntos más de nota media en la muestra. No implica causalidad.
 :::
 
+**Intermedio.** ¿Qué cambia en la interpretación si añades al modelo una interacción entre «grupo» y «sueño»?
+
+::: {.webex-solution boton="Ver solución"}
+El coeficiente de sueño pasa a ser su efecto en el grupo de referencia, y la interacción indica cuánto cambia ese efecto en el otro grupo. Ya no hay un único «efecto del sueño», sino uno por grupo.
+:::
+
 **Avanzado.** Ajusta el modelo con las variables centradas e interpreta de nuevo la intersección.
 
 ::: {.webex-solution boton="Ver solución"}

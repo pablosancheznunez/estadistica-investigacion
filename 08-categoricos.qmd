@@ -1,0 +1,359 @@
+---
+engine: markdown
+---
+
+# Capítulo 8. Datos categóricos: tablas, riesgos y odds {#sec-cap8}
+
+::: {.callout-note appearance="default"}
+## Objetivos
+- Resumir dos variables categóricas con una tabla de contingencia y sus proporciones.
+- Calcular e interpretar la diferencia de riesgos, el riesgo relativo y la *odds ratio*.
+- Aplicar la prueba de chi-cuadrado y la exacta de Fisher, sabiendo qué dicen y qué no.
+:::
+
+::: {.callout-note appearance="simple" icon="false"}
+## Glosario del capítulo
+[Tabla de contingencia](92-glosario.qmd#gl-contingencia) · [Riesgo relativo](92-glosario.qmd#gl-rr) · [Odds ratio](92-glosario.qmd#gl-or) · [Chi-cuadrado](92-glosario.qmd#gl-chi) · [Frecuencia esperada](92-glosario.qmd#gl-esperada)
+:::
+
+::: {.callout-tip appearance="simple" icon="false"}
+## Descargas
+[Plantilla de entrega del reto (.qmd)](plantillas/entrega_reto.qmd){.btn .btn-outline-primary .btn-sm download="entrega_reto.qmd"}
+:::
+
+## Lectura obligatoria
+
+::: {.lectura}
+Bland, J. M.; Altman, D. G. (2000). [The odds ratio](https://doi.org/10.1136/bmj.320.7247.1468). *BMJ*, 320(7247), 1468.
+:::
+
+### Lecturas complementarias {.unnumbered}
+
+- @sharpe2015 — Qué hacer después de un chi-cuadrado significativo: residuos y tamaños del efecto.
+
+## 1. De los datos a la tabla
+
+Muchas variables de investigación no son números, sino **categorías**: aprobar o suspender, publicar en abierto o no, tipo de centro, respuesta «sí/no/no sé». Cuando cruzamos dos de ellas obtenemos una **tabla de contingencia**: cada celda cuenta cuántos casos tienen a la vez una categoría de cada variable.
+
+En el estudio que usamos en todo el libro, 120 estudiantes se asignaron al azar a un programa de **tutoría** o a un grupo **control**. Convertimos la nota (0-10) en una variable categórica: aprueba (5 o más) o suspende.
+
+```{webr}
+#| autorun: true
+d <- read.csv("datos/estudio.csv")
+d$resultado <- ifelse(d$nota >= 5, "aprueba", "suspende")
+tabla <- table(grupo = d$grupo, resultado = d$resultado)
+tabla
+```
+
+Los recuentos absolutos engañan si los grupos tienen tamaños distintos. Por eso se miran las **proporciones por fila**: qué parte de cada grupo aprueba.
+
+```{webr}
+#| autorun: true
+round(prop.table(tabla, margin = 1), 2)   # margin = 1: proporciones por fila
+```
+
+::: {.callout-tip}
+## ¿Por filas o por columnas?
+Calcula las proporciones **dentro de cada grupo que comparas** (normalmente, la variable explicativa en las filas). «El 85 % de quienes tuvieron tutoría aprobó» responde a la pregunta del estudio; «el 53 % de quienes aprobaron tuvo tutoría» responde a otra.
+:::
+
+## 2. Tres maneras de comparar dos proporciones
+
+Con un 85 % de aprobados en tutoría y un 75 % en control, podemos expresar la diferencia de tres formas. Las tres son correctas, pero no dicen lo mismo:
+
+| Medida | Cálculo | Resultado | Cómo se lee |
+|---|---|---|---|
+| **Diferencia de riesgos** | 0,85 − 0,75 | 0,10 | 10 puntos porcentuales más de aprobados con tutoría |
+| **Riesgo relativo (RR)** | 0,85 / 0,75 | 1,13 | Con tutoría, la probabilidad de aprobar es 1,13 veces la del control (un 13 % mayor) |
+| ***Odds ratio* (OR)** | (51/9) / (45/15) | 1,89 | Las *odds* de aprobar con tutoría son casi el doble que en control |
+
+: Comparar dos proporciones con los datos del estudio {#tbl-c8-medidas}
+
+Las ***odds*** (a veces traducidas como «momios» o «ventaja») son el cociente entre casos con y sin el resultado: en tutoría, 51 aprobados por cada 9 suspensos (5,67); en control, 45 por 15 (3). La *odds ratio* compara esos dos cocientes.
+
+::: {.callout-warning}
+## La *odds ratio* no es un riesgo relativo
+Cuando el resultado es frecuente (aquí aprueba el 80 %), la OR exagera mucho la diferencia: 1,89 frente a un RR de 1,13. Decir «la tutoría casi duplica la probabilidad de aprobar» sería falso. La OR se parece al RR solo cuando el resultado es **raro** (menos del 10 %, aproximadamente). La OR es la medida natural de la regresión logística y de los estudios de casos y controles; en un ensayo como este, el RR y la diferencia de riesgos se entienden mejor.
+:::
+
+```{dot}
+//| label: fig-c8-medidas
+//| fig-cap: "Qué medida elegir para comparar dos proporciones."
+//| fig-alt: "Diagrama de decisión: si el diseño es de casos y controles o el análisis es una regresión logística, usar la odds ratio; si no, usar la diferencia de riesgos para comunicar el impacto absoluto y el riesgo relativo para el impacto relativo."
+digraph {
+  bgcolor="white"; pad=0.2; rankdir=LR;
+  node [shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#1a4d8f", fontname="Helvetica", fontsize=11];
+  edge [color="#45433f", fontname="Helvetica", fontsize=10];
+  q [label="¿Casos y controles\no regresión logística?", shape=diamond, fillcolor="#fff7e0"];
+  or [label="Odds ratio"]; dr [label="Diferencia de riesgos\n(impacto absoluto)", fillcolor="#eaf6ef"]; rr [label="Riesgo relativo\n(impacto relativo)"];
+  q -> or [label="sí"]; q -> dr [label="no"]; q -> rr [label="no"];
+}
+```
+
+## Laboratorio: tabla 2 × 2 {#lab-c8-tabla}
+
+::: {.laboratorio}
+::: {.laboratorio-etiqueta}
+Laboratorio · cálculo en tu navegador
+:::
+
+Cambia los recuentos y observa cómo se separan el riesgo relativo y la *odds ratio* cuando el resultado se vuelve frecuente. Prueba con 5 de 100 frente a 10 de 100, y luego con 80 de 100 frente a 90 de 100.
+
+```{ojs}
+//| echo: false
+rango = window.Lab.rango
+viewof a_si = rango("Grupo A · con el resultado", [0, 100], {value: 51})
+viewof a_no = rango("Grupo A · sin el resultado", [0, 100], {value: 9})
+viewof b_si = rango("Grupo B · con el resultado", [0, 100], {value: 45})
+viewof b_no = rango("Grupo B · sin el resultado", [0, 100], {value: 15})
+```
+
+```{ojs}
+//| echo: false
+{
+  const f = x => isFinite(x) ? x.toFixed(2).replace(".", ",") : "—";
+  const pa = a_si / Math.max(1, a_si + a_no), pb = b_si / Math.max(1, b_si + b_no);
+  const rr = pa / pb, or = (a_si * b_no) / (a_no * b_si), dr = pa - pb, nnt = dr !== 0 ? Math.ceil(1 / Math.abs(dr)) : Infinity;
+  const brecha = isFinite(rr) && isFinite(or) ? Math.abs(or - rr) / Math.max(rr, 1e-9) : 0;
+  const d = html`<div role="status"></div>`;
+  d.innerHTML = `<table class="table table-sm" style="max-width:34rem"><caption>Medidas calculadas</caption><tbody>
+   <tr><th scope="row">Proporción en A</th><td>${(100 * pa).toFixed(1).replace(".", ",")} %</td></tr>
+   <tr><th scope="row">Proporción en B</th><td>${(100 * pb).toFixed(1).replace(".", ",")} %</td></tr>
+   <tr><th scope="row">Diferencia de riesgos</th><td>${(100 * dr).toFixed(1).replace(".", ",")} puntos</td></tr>
+   <tr><th scope="row">Riesgo relativo</th><td>${f(rr)}</td></tr>
+   <tr><th scope="row"><em>Odds ratio</em></th><td>${f(or)}</td></tr>
+   <tr><th scope="row">Número necesario (1 / diferencia)</th><td>${isFinite(nnt) ? nnt : "—"}</td></tr></tbody></table>
+   <p class="${brecha > 0.25 ? "lab-medio" : "lab-bien"}" style="font-weight:600">${brecha > 0.25 ? "La OR se aleja mucho del RR: el resultado es frecuente. No describas la OR como «veces más probable»." : "La OR y el RR son parecidos: el resultado es poco frecuente."}</p>`;
+  return d;
+}
+```
+:::
+
+## 3. ¿Puede deberse al azar? Chi-cuadrado y Fisher
+
+La prueba de **chi-cuadrado de independencia** compara los recuentos observados con los que esperaríamos si las dos variables fueran independientes. La **frecuencia esperada** de cada celda es (total de su fila × total de su columna) / total.
+
+```{webr}
+#| autorun: true
+prueba <- chisq.test(tabla)
+prueba$expected   # lo que esperaríamos si la tutoría no influyera
+prueba
+```
+
+Con 2 × 2 celdas, R aplica la **corrección de continuidad de Yates**. El resultado (*p* = 0,25) indica que una diferencia de 10 puntos podría aparecer con facilidad por azar con 60 personas por grupo. Eso **no** demuestra que la tutoría no funcione: el intervalo de confianza de la diferencia es amplio y va de valores negativos a mejoras importantes.
+
+```{webr}
+#| autorun: true
+prop.test(x = c(51, 45), n = c(60, 60))   # diferencia de proporciones con su IC 95 %
+```
+
+::: {.callout-important}
+## Cuándo usar la prueba exacta de Fisher
+La aproximación de chi-cuadrado falla si alguna **frecuencia esperada es menor que 5**. En ese caso, usa `fisher.test(tabla)`, que calcula la probabilidad exacta. Cuidado: la *odds ratio* que devuelve `fisher.test()` es una estimación condicional y puede diferir ligeramente de la calculada a mano. Además, compara las categorías según el orden de la tabla: comprueba qué grupo y qué resultado están en la primera fila y la primera columna.
+:::
+
+### Ejercicio 8.1 {.unnumbered}
+
+Calcula el **riesgo relativo** de aprobar en tutoría frente a control a partir de la tabla.
+
+```{webr}
+#| exercise: c8_rr
+#| setup: true
+d <- read.csv("datos/estudio.csv")
+d$resultado <- ifelse(d$nota >= 5, "aprueba", "suspende")
+tabla <- table(grupo = d$grupo, resultado = d$resultado)
+p_tut <- tabla["tutoria", "aprueba"] / sum(tabla["tutoria", ])
+p_con <- tabla["control", "aprueba"] / sum(tabla["control", ])
+```
+
+```{webr}
+#| exercise: c8_rr
+p_tut / ______
+```
+
+::: {.hint exercise="c8_rr"}
+El riesgo relativo divide la proporción del grupo de interés entre la del grupo de referencia: `p_con`.
+:::
+
+::: {.solution exercise="c8_rr"}
+```r
+p_tut / p_con
+```
+1,13: con tutoría, la probabilidad de aprobar es un 13 % mayor (0,85 frente a 0,75).
+:::
+
+```{webr}
+#| exercise: c8_rr
+#| check: true
+if (isTRUE(all.equal(as.numeric(.result), 0.85 / 0.75))) list(correct = TRUE, message = "Correcto: RR = 1,13.") else
+  list(correct = FALSE, message = "Divide p_tut entre p_con.")
+```
+
+### Ejercicio 8.2 {.unnumbered}
+
+Calcula la ***odds ratio*** con los cuatro recuentos de la tabla.
+
+```{webr}
+#| exercise: c8_or
+#| setup: true
+d <- read.csv("datos/estudio.csv")
+d$resultado <- ifelse(d$nota >= 5, "aprueba", "suspende")
+tabla <- table(grupo = d$grupo, resultado = d$resultado)
+```
+
+```{webr}
+#| exercise: c8_or
+odds_tut <- tabla["tutoria", "aprueba"] / tabla["tutoria", "suspende"]
+odds_con <- tabla["control", "aprueba"] / tabla["control", "suspende"]
+odds_tut / ______
+```
+
+::: {.hint exercise="c8_or"}
+La *odds ratio* es el cociente de las dos *odds*: divide entre `odds_con`.
+:::
+
+::: {.solution exercise="c8_or"}
+```r
+odds_tut <- tabla["tutoria", "aprueba"] / tabla["tutoria", "suspende"]
+odds_con <- tabla["control", "aprueba"] / tabla["control", "suspende"]
+odds_tut / odds_con
+```
+1,89. Fíjate en lo distinta que es del riesgo relativo (1,13): el aprobado es un resultado frecuente.
+:::
+
+```{webr}
+#| exercise: c8_or
+#| check: true
+if (isTRUE(all.equal(as.numeric(.result), (51 / 9) / (45 / 15)))) list(correct = TRUE, message = "Correcto: OR = 1,89.") else
+  list(correct = FALSE, message = "Divide odds_tut entre odds_con.")
+```
+
+## 4. Más allá de 2 × 2
+
+Con más categorías (por ejemplo, tres tipos de centro y cuatro niveles de uso de la biblioteca), la prueba de chi-cuadrado solo dice si **hay alguna** asociación. Para saber **dónde** está, mira los **residuos estandarizados** (`chisq.test(t)$stdres`): valores por encima de 2 o por debajo de −2 señalan las celdas que más se apartan de la independencia. Como tamaño del efecto se usa la **V de Cramér**, entre 0 (independencia) y 1 (asociación perfecta).
+
+::: {.callout-note}
+## Para informar en un artículo
+Da los recuentos y las proporciones de cada grupo, una medida del efecto **con su intervalo de confianza** (diferencia de riesgos o RR, o la OR si el diseño lo pide) y la prueba con su estadístico, grados de libertad y *p*. Por ejemplo: «Aprobó el 85 % del grupo con tutoría y el 75 % del control (diferencia: 10 puntos; IC 95 %: de −6 a 26); χ²(1) = 1,30; *p* = 0,25».
+:::
+
+## Caso práctico resuelto
+
+::: {.callout-note appearance="simple" icon="false"}
+## ¿Publican más en abierto los artículos financiados?
+Una investigadora clasifica 400 artículos de su universidad según si declaran financiación pública y si están en acceso abierto:
+
+| | Abierto | No abierto | Total |
+|---|---|---|---|
+| Con financiación | 168 | 72 | 240 |
+| Sin financiación | 88 | 72 | 160 |
+
+1. **Proporciones por fila**: 70 % de los financiados en abierto frente a 55 % de los no financiados.
+2. **Diferencia de riesgos**: 15 puntos. **RR**: 0,70 / 0,55 = 1,27. **OR**: (168/72) / (88/72) = 1,91. Como el resultado es frecuente, informa la diferencia o el RR.
+3. **Prueba**: `chisq.test(matrix(c(168, 88, 72, 72), nrow = 2))` da *p* < 0,01.
+4. **Interpretación prudente**: es un estudio observacional. La financiación pública suele llevar obligaciones de acceso abierto, pero también puede haber terceras variables (área de conocimiento, tamaño del grupo). La asociación no demuestra que la financiación **cause** la publicación en abierto.
+:::
+
+## Segundo caso práctico resuelto
+
+::: {.callout-note appearance="simple" icon="false"}
+## Pocas observaciones: cuándo pasar a Fisher
+Un estudio piloto compara un taller de búsqueda bibliográfica con la formación habitual y registra si el estudiante encuentra los tres artículos clave: 7 de 10 en el taller y 2 de 9 en el control.
+
+Las frecuencias esperadas de varias celdas son menores que 5, así que la aproximación de chi-cuadrado no es fiable. Con `fisher.test(matrix(c(7, 2, 3, 7), nrow = 2))` se obtiene la probabilidad exacta (*p* ≈ 0,07). La diferencia de proporciones es grande (70 % frente a 22 %), pero con 19 personas la incertidumbre también lo es: es un buen motivo para hacer un estudio con más participantes, no una prueba de que el taller funcione.
+:::
+
+## Ejercicios graduados
+
+**Básico.** En una tabla de 2 × 2, el resultado aparece en el 4 % del grupo A y en el 2 % del grupo B. Calcula el RR y la diferencia de riesgos.
+
+::: {.webex-solution boton="Ver solución"}
+RR = 2 («el doble de riesgo») y diferencia de riesgos = 2 puntos porcentuales. Las dos son ciertas; la segunda muestra que, en términos absolutos, el cambio es pequeño.
+:::
+
+**Intermedio.** Calcula las frecuencias esperadas del caso de la financiación sin usar R.
+
+::: {.webex-solution boton="Ver solución"}
+Con financiación y abierto: 240 × 256 / 400 = 153,6; con financiación y no abierto: 86,4; sin financiación y abierto: 102,4; sin financiación y no abierto: 57,6. Todas son mayores que 5, así que chi-cuadrado es adecuado.
+:::
+
+**Avanzado.** Cruza dos variables categóricas de un conjunto de datos abiertos de tu área, calcula las proporciones por fila, una medida del efecto con su intervalo y la prueba adecuada, y redacta el párrafo de resultados.
+
+::: {.webex-solution boton="Ver solución"}
+El párrafo debe incluir recuentos, proporciones, la medida del efecto con IC 95 %, el estadístico y la *p*, y una frase sobre las limitaciones del diseño (¿observacional o experimental?).
+:::
+
+## Actividades
+
+::: {.clasificar #ia-c8-medida titulo="¿Qué medida se describe?" categorias="Diferencia de riesgos|Riesgo relativo|Odds ratio"}
+- «Aprueban 10 puntos porcentuales más con tutoría» → Diferencia de riesgos
+- «La probabilidad de aprobar es 1,13 veces mayor» → Riesgo relativo
+- «Por cada suspenso hay 5,7 aprobados con tutoría y 3 en control» → Odds ratio // Son las dos odds; su cociente es la OR.
+- La medida que devuelve una regresión logística al exponenciar el coeficiente → Odds ratio
+- La medida que permite calcular el número necesario de personas a tratar → Diferencia de riesgos // NNT = 1 / diferencia de riesgos.
+:::
+
+::: {.ordenar #ia-c8-pasos titulo="Ordena el análisis de una tabla de contingencia"}
+1. Construir la tabla de recuentos
+2. Calcular las proporciones dentro de cada grupo
+3. Elegir y calcular la medida del efecto con su intervalo
+4. Revisar las frecuencias esperadas
+5. Aplicar chi-cuadrado o Fisher
+6. Interpretar teniendo en cuenta el diseño
+:::
+
+::: {.escenario #ia-c8-titular titulo="El titular de la nota de prensa"}
+Un estudio observacional encuentra una *odds ratio* de 2,1 para «abandonar el doctorado» entre quienes no tienen beca. El abandono ocurre en el 30 % de los casos.
+
+### El borrador {#c8e-inicio}
+El gabinete de prensa propone un titular. ¿Cuál apruebas?
+
+- [«No tener beca duplica la probabilidad de abandonar el doctorado»](#c8e-duplica)
+- [«Quienes no tienen beca abandonan el doctorado con más frecuencia»](#c8e-prudente)
+
+### Duplica {#c8e-duplica .final .mal}
+Doble error: con un resultado tan frecuente, una OR de 2,1 corresponde a un riesgo relativo bastante menor que 2, y el diseño observacional no permite hablar de causa.
+
+### Más frecuencia {#c8e-prudente .final .bien}
+Correcto y honesto. Mejor aún si da las proporciones reales de abandono en cada grupo.
+:::
+
+## Reto evaluable {#reto-c8}
+
+::: {.callout-important appearance="simple" icon="false"}
+## Reto del capítulo 8 · Analiza una tabla de tu campo
+1. Elige dos variables categóricas de un conjunto de datos abiertos o de tu propio estudio.
+2. Construye la tabla y calcula proporciones por fila, diferencia de riesgos, RR y OR con R.
+3. Elige la prueba adecuada (chi-cuadrado o Fisher) y justifícala con las frecuencias esperadas.
+4. Escribe el párrafo de resultados con el formato del apartado 4 y una frase sobre causalidad.
+
+**Entrega:** con la [plantilla de entrega](plantillas/entrega_reto.qmd). Este reto **no tiene solución en el libro**.
+:::
+
+## Autoevaluación
+
+Responde a todas las preguntas y pulsa **Mostrar respuestas**. No cuenta para la nota.
+
+::: {.webex-check .webex-box}
+1. En una tabla de contingencia, cada celda contiene {{< mcq "una media" "*un recuento de casos" "una correlación" >}}
+2. Para comparar grupos de distinto tamaño conviene mirar las proporciones dentro de cada {{< fitb "grupo" ignorecase=true >}}
+3. Con 85 % frente a 75 %, el riesgo relativo es {{< mcq "0,10" "*1,13" "1,89" >}}
+4. Cuando el resultado es frecuente, la *odds ratio* se parece mucho al riesgo relativo. {{< torf false >}}
+5. La frecuencia esperada de una celda es total de fila por total de columna dividido entre el {{< fitb "total" ignorecase=true >}}
+6. Si alguna frecuencia esperada es menor que 5, conviene usar la prueba exacta de {{< fitb "Fisher" ignorecase=true >}}
+7. Un *p* = 0,25 demuestra que la tutoría no tiene efecto. {{< torf false >}}
+8. ¿Qué indica un residuo estandarizado de 3 en una celda?
+
+{{< longmcq "Que esa celda tiene un error de cálculo" "*Que en esa celda hay bastantes más casos de los esperados si las variables fueran independientes" "Que la prueba de chi-cuadrado no es válida" >}}
+:::
+
+::: {.webex-solution boton="Ver explicaciones"}
+- Cuántos casos tienen a la vez esas dos categorías.
+- Proporciones por fila, si los grupos están en las filas.
+- 0,85 / 0,75 = 1,13. La diferencia es 0,10 y la OR, 1,89.
+- Solo se parecen si el resultado es raro; si es frecuente, la OR exagera.
+- Es lo que esperaríamos si las variables fueran independientes.
+- La aproximación de chi-cuadrado no es fiable con esperadas pequeñas.
+- Indica que los datos son compatibles con el azar; el intervalo incluye efectos importantes.
+- Los residuos mayores que 2 en valor absoluto señalan dónde está la asociación.
+:::

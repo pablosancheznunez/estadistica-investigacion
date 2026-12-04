@@ -198,6 +198,12 @@ Con más datos, la información previa pesa cada vez menos.
 (1 + 15) / (1 + 1 + 20) = 16 / 22 ≈ 0,73.
 :::
 
+**Intermedio.** Con los mismos datos (15 éxitos en 20 intentos), ¿cuál es la media posterior si la previa es Beta(10, 10)?
+
+::: {.webex-solution boton="Ver solución"}
+La posterior es Beta(10 + 15, 10 + 5) = Beta(25, 15), con media 25 / 40 = 0,625, más cerca de 0,5 que con la previa uniforme (0,73), porque la previa equivale a 20 observaciones con un 50 % de éxitos.
+:::
+
 **Avanzado.** Compara la posterior con tres previas distintas (poco informativa, optimista y pesimista) para los mismos datos y comenta la sensibilidad del resultado.
 
 ::: {.webex-solution boton="Ver solución"}

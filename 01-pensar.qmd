@@ -134,6 +134,12 @@ Escribir el plan antes de ver los datos (y, si es posible, preregistrarlo) prote
 Causal: hay una intervención asignada al azar, lo que permite atribuir las diferencias al taller.
 :::
 
+**Intermedio.** Un estudio observa que el alumnado que usa más la biblioteca obtiene mejores notas. Propón dos variables de confusión plausibles.
+
+::: {.webex-solution boton="Ver solución"}
+Por ejemplo, la motivación (las personas más motivadas usan más la biblioteca y estudian más) y el tiempo disponible (quien no trabaja tiene más tiempo para ambas cosas). Ambas podrían explicar la asociación sin que la biblioteca cause mejores notas.
+:::
+
 **Avanzado.** Escribe un plan de análisis de cinco puntos para una pregunta de tu tesis.
 
 ::: {.webex-solution boton="Ver solución"}

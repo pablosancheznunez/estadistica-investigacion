@@ -12,6 +12,9 @@ project:
   - moodle
   - sw.js
 book:
+  repo-url: https://github.com/pablosancheznunez/estadistica-investigacion
+  repo-branch: main
+  repo-actions: [edit, issue, source]
   title: Estadística para la investigación
   subtitle: Pensar con datos, estimar con incertidumbre y comunicar con honestidad
   author:
@@ -49,6 +52,8 @@ book:
     - 05-efecto-potencia.qmd
     - 06-regresion.qmd
     - 07-bayes.qmd
+    - 08-categoricos.qmd
+    - 09-remuestreo.qmd
   appendices:
   - 90-chuleta.qmd
   - 94-laboratorio.qmd
@@ -58,6 +63,7 @@ lang: es
 crossref:
   chapters: false
 filters:
+- ficha.lua
 - webex
 - interactivos
 - glosario.lua
@@ -89,6 +95,7 @@ format:
     include-in-header:
     - laboratorio.html
     include-after-body:
+    - interfaz.html
     - accesibilidad.html
     - progreso.html
 webr:

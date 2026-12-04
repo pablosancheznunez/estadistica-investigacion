@@ -133,3 +133,30 @@ Intervalo que contiene el parámetro con una probabilidad dada, según la poster
 
 ### Factor de Bayes {#gl-bf}
 Cociente que compara cuánto mejor predicen los datos una hipótesis que otra. → [Capítulo 7](07-bayes.qmd)
+
+### Tabla de contingencia {#gl-contingencia}
+Tabla que cruza dos variables categóricas y cuenta los casos de cada combinación de categorías. → [Capítulo 8](08-categoricos.qmd)
+
+### Riesgo relativo {#gl-rr}
+Cociente entre la proporción de casos con un resultado en un grupo y en otro. → [Capítulo 8](08-categoricos.qmd)
+
+### Odds ratio {#gl-or}
+Cociente entre las odds (casos con el resultado / casos sin él) de dos grupos; exagera la diferencia cuando el resultado es frecuente. → [Capítulo 8](08-categoricos.qmd)
+
+### Chi-cuadrado {#gl-chi}
+Prueba que compara los recuentos observados de una tabla con los esperados si las variables fueran independientes. → [Capítulo 8](08-categoricos.qmd)
+
+### Frecuencia esperada {#gl-esperada}
+Recuento que tendría una celda si las variables fueran independientes: total de fila por total de columna entre el total. → [Capítulo 8](08-categoricos.qmd)
+
+### Remuestreo {#gl-remuestreo}
+Familia de métodos que usan los propios datos, reorganizados muchas veces, para estimar la variabilidad o contrastar hipótesis. → [Capítulo 9](09-remuestreo.qmd)
+
+### Intervalo percentil {#gl-percentil}
+Intervalo bootstrap que va de los percentiles 2,5 al 97,5 de los estadísticos remuestreados (al 95 %). → [Capítulo 9](09-remuestreo.qmd)
+
+### Prueba de permutación {#gl-permutacion}
+Contraste que baraja las etiquetas de los grupos para simular la hipótesis nula y calcular el valor p. → [Capítulo 9](09-remuestreo.qmd)
+
+### Semilla {#gl-semilla}
+Número que fija el generador de números aleatorios para que una simulación se pueda reproducir (set.seed() en R). → [Capítulo 9](09-remuestreo.qmd)

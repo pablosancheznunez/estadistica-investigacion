@@ -192,6 +192,12 @@ En una muestra de 120 doctorandos, la media de horas de sueño es 6,8 con un int
 Aproximadamente ±0,2: el error típico depende de 1/√n, y √400 = 2 × √100.
 :::
 
+**Intermedio.** Una muestra de 120 estudiantes tiene una nota media de 6,4 y una desviación típica de 1,5. Calcula el intervalo de confianza al 95 % de la media.
+
+::: {.webex-solution boton="Ver solución"}
+El error típico es 1,5 / √120 ≈ 0,137 y el valor crítico de la *t* con 119 grados de libertad es ≈ 1,98, así que el margen es ≈ 0,27: el intervalo va de 6,13 a 6,67. En R: `6.4 + c(-1, 1) * qt(0.975, 119) * 1.5 / sqrt(120)`.
+:::
+
 **Avanzado.** Simula en R 100 intervalos de confianza de muestras de una población conocida y cuenta cuántos contienen el valor verdadero.
 
 ::: {.webex-solution boton="Ver solución"}
