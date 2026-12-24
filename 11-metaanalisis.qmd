@@ -1,0 +1,296 @@
+---
+engine: markdown
+---
+
+# Capítulo 11. Meta-análisis: combinar estudios {#sec-cap11}
+
+::: {.callout-note appearance="default"}
+## Objetivos
+- Explicar por qué combinar estudios da estimaciones más precisas que leerlos uno a uno.
+- Calcular un efecto combinado con los modelos de efectos fijos y aleatorios, y medir la heterogeneidad.
+- Leer un diagrama de bosque e identificar señales de sesgo de publicación.
+:::
+
+::: {.callout-note appearance="simple" icon="false"}
+## Glosario del capítulo
+[Meta-análisis](92-glosario.qmd#gl-metaanalisis) · [Efectos aleatorios](92-glosario.qmd#gl-aleatorios) · [Heterogeneidad](92-glosario.qmd#gl-heterogeneidad) · [Diagrama de bosque](92-glosario.qmd#gl-bosque) · [Gráfico de embudo](92-glosario.qmd#gl-embudo)
+:::
+
+::: {.callout-tip appearance="simple" icon="false"}
+## Descargas
+[Plantilla de entrega del reto (.qmd)](plantillas/entrega_reto.qmd){.btn .btn-outline-primary .btn-sm download="entrega_reto.qmd"}
+:::
+
+## Lectura obligatoria
+
+::: {.lectura}
+Borenstein, M.; Hedges, L. V.; Higgins, J. P. T.; Rothstein, H. R. (2010). [A basic introduction to fixed-effect and random-effects models for meta-analysis](https://doi.org/10.1002/jrsm.12). *Research Synthesis Methods*, 1(2), 97-111.
+:::
+
+### Lecturas complementarias {.unnumbered}
+
+- @higgins2003 — El estadístico *I*² para describir cuánta variación entre estudios no se debe al azar.
+
+## 1. Por qué combinar estudios
+
+Doce estudios han evaluado programas de tutoría para doctorandos. Algunos encuentran efectos grandes, otros pequeños; muchos tienen muestras modestas y sus intervalos son amplios. Leídos uno a uno, es fácil concluir que «los resultados son contradictorios». Un **meta-análisis** los combina con un método explícito y obtiene una estimación más precisa y una medida de cuánto varían.
+
+El meta-análisis es la parte **cuantitativa** de una revisión sistemática (capítulo 11 de *Investigación sobre la investigación*): primero se buscan y seleccionan los estudios con un protocolo; después se extrae de cada uno un **tamaño del efecto** comparable (por ejemplo, la *d* de Cohen del capítulo 5) con su varianza.
+
+```{webr}
+#| autorun: true
+m <- read.csv("datos/metaanalisis.csv")
+m
+```
+
+## 2. Efectos fijos: una sola verdad
+
+El modelo de **efectos fijos** supone que todos los estudios estiman **el mismo efecto** y que solo difieren por el azar del muestreo. El efecto combinado es una media ponderada en la que cada estudio pesa según su precisión: el inverso de su varianza (los estudios grandes pesan más).
+
+```{webr}
+#| autorun: true
+w  <- 1 / m$var_d                           # peso = inverso de la varianza
+fe <- sum(w * m$d) / sum(w)                 # efecto combinado
+se <- sqrt(1 / sum(w))
+round(c(efecto = fe, li = fe - 1.96 * se, ls = fe + 1.96 * se), 3)
+```
+
+## 3. Efectos aleatorios: muchas verdades parecidas
+
+En la práctica, los estudios difieren en población, duración del programa o forma de medir. El modelo de **efectos aleatorios** supone que cada estudio estima **su propio efecto verdadero**, y que esos efectos se distribuyen alrededor de una media con una varianza τ² (tau cuadrado). El objetivo es estimar esa **media** de los efectos.
+
+```{dot}
+//| label: fig-c11-modelos
+//| fig-cap: "Efectos fijos frente a efectos aleatorios."
+//| fig-alt: "Dos esquemas. En efectos fijos, un único efecto verdadero del que salen todos los estudios, que solo difieren por error de muestreo. En efectos aleatorios, una distribución de efectos verdaderos; cada estudio tiene el suyo y además error de muestreo."
+digraph {
+  bgcolor="white"; pad=0.2; rankdir=TB;
+  node [shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#1a4d8f", fontname="Helvetica", fontsize=11];
+  edge [color="#45433f", fontname="Helvetica", fontsize=10];
+  subgraph cluster_f { label="Efectos fijos"; fontname="Helvetica"; color="#b9c7dc"; f [label="Un efecto verdadero θ", fillcolor="#eaf6ef"]; f1 [label="Estudio 1"]; f2 [label="Estudio 2"]; f3 [label="Estudio 3"]; f -> f1; f -> f2; f -> f3; }
+  subgraph cluster_r { label="Efectos aleatorios"; fontname="Helvetica"; color="#b9c7dc"; r [label="Media μ y varianza τ²", fillcolor="#eaf6ef"]; t1 [label="θ₁"]; t2 [label="θ₂"]; t3 [label="θ₃"]; r -> t1; r -> t2; r -> t3; e1 [label="Estudio 1"]; e2 [label="Estudio 2"]; e3 [label="Estudio 3"]; t1 -> e1; t2 -> e2; t3 -> e3; }
+}
+```
+
+El método más usado para estimar τ² es el de DerSimonian y Laird, que parte del estadístico *Q* de heterogeneidad. En R se hace en pocas líneas (en tu ordenador, el paquete **metafor** lo hace todo con `rma()` y ofrece métodos más precisos):
+
+```{webr}
+#| autorun: true
+k   <- nrow(m)
+Q   <- sum(w * (m$d - fe)^2)                          # heterogeneidad observada
+C   <- sum(w) - sum(w^2) / sum(w)
+tau2 <- max(0, (Q - (k - 1)) / C)                     # varianza entre estudios
+I2  <- max(0, (Q - (k - 1)) / Q) * 100                # % de variación no debida al azar
+wr  <- 1 / (m$var_d + tau2)
+re  <- sum(wr * m$d) / sum(wr); se_re <- sqrt(1 / sum(wr))
+round(c(Q = Q, p_Q = pchisq(Q, k - 1, lower.tail = FALSE), tau2 = tau2, I2 = I2), 3)
+round(c(efecto = re, li = re - 1.96 * se_re, ls = re + 1.96 * se_re), 3)
+```
+
+**Cómo se lee**: el efecto medio de los programas de tutoría es *d* ≈ 0,43 (IC 95 %: 0,31 a 0,55), un efecto entre pequeño y mediano. *I*² ≈ 35 %: algo más de un tercio de la variación entre estudios parece deberse a diferencias reales y no al azar. Con efectos aleatorios, el intervalo es algo más ancho que con efectos fijos, porque incorpora esa variación.
+
+::: {.callout-tip}
+## Qué dice y qué no dice *I*²
+@higgins2003 propusieron *I*² como medida de la **proporción** de la variación debida a la heterogeneidad (orientativamente, 25 %, 50 % y 75 % como baja, moderada y alta). No dice **cuánto** varían los efectos en la escala original: para eso, mira τ (la raíz de τ²) o un **intervalo de predicción**, que indica dónde podría caer el efecto de un estudio nuevo.
+:::
+
+### Ejercicio 11.1 {.unnumbered}
+
+Calcula el efecto combinado con **efectos fijos**.
+
+```{webr}
+#| exercise: c11_fe
+#| setup: true
+m <- read.csv("datos/metaanalisis.csv")
+```
+
+```{webr}
+#| exercise: c11_fe
+w <- 1 / m$var_d
+sum(w * m$d) / ______
+```
+
+::: {.hint exercise="c11_fe"}
+Es una media ponderada: se divide entre la suma de los pesos, `sum(w)`.
+:::
+
+::: {.solution exercise="c11_fe"}
+```r
+w <- 1 / m$var_d
+sum(w * m$d) / sum(w)
+```
+≈ 0,435. Los estudios más precisos (con menor varianza) pesan más.
+:::
+
+```{webr}
+#| exercise: c11_fe
+#| check: true
+w0 <- 1 / m$var_d
+if (isTRUE(all.equal(as.numeric(.result), sum(w0 * m$d) / sum(w0)))) list(correct = TRUE, message = "Correcto: d ≈ 0,435.") else
+  list(correct = FALSE, message = "Divide entre sum(w).")
+```
+
+## 4. El diagrama de bosque
+
+El **diagrama de bosque** (*forest plot*) es la figura estándar de un meta-análisis: un punto con su intervalo por estudio (el tamaño del punto indica su peso) y un rombo para el efecto combinado.
+
+```{webr}
+#| autorun: true
+li <- m$d - 1.96 * sqrt(m$var_d); ls <- m$d + 1.96 * sqrt(m$var_d)
+y <- rev(seq_len(k)) + 1
+op <- par(mar = c(4, 7, 1, 1))
+plot(m$d, y, xlim = c(-0.3, 1.3), ylim = c(0.5, k + 1.5), pch = 15, cex = 0.6 + 3 * wr / max(wr),
+     yaxt = "n", ylab = "", xlab = "d de Cohen (IC 95 %)", col = "#2a78d6")
+segments(li, y, ls, y, col = "#2a78d6")
+axis(2, at = c(y, 1), labels = c(m$estudio, "Combinado"), las = 1, cex.axis = 0.8)
+polygon(c(re - 1.96 * se_re, re, re + 1.96 * se_re, re), c(1, 1.3, 1, 0.7), col = "#eb6834", border = NA)
+abline(v = 0, lty = 2); par(op)
+```
+
+## Laboratorio: ¿cuánto pesa cada estudio? {#lab-c11-pesos}
+
+::: {.laboratorio}
+::: {.laboratorio-etiqueta}
+Laboratorio · cálculo en tu navegador
+:::
+
+Añade un estudio nuevo y observa cómo cambian el efecto combinado y la heterogeneidad. Prueba un estudio pequeño con un efecto enorme (d = 1,5; n = 20 por grupo) y luego uno grande con efecto nulo (d = 0; n = 300 por grupo).
+
+```{ojs}
+//| echo: false
+rango = window.Lab.rango
+viewof nd = rango("d del estudio nuevo", [-0.5, 1.5], {step: 0.05, value: 0.2, formato: x => x.toFixed(2).replace(".", ",")})
+viewof nn = rango("Personas por grupo", [10, 400], {step: 10, value: 50})
+```
+
+```{ojs}
+//| echo: false
+{
+  const d = [0.724, 0.365, 0.339, 0.268, 0.573, 0.208, 0.359, 0.835, 0.448, 0.303, 0.413, 0.270];
+  const v = [0.0216, 0.0238, 0.0185, 0.0258, 0.0735, 0.0268, 0.0469, 0.0213, 0.0200, 0.0338, 0.0538, 0.0296];
+  const meta = (d, v) => { const w = v.map(x => 1 / x), sw = w.reduce((a, b) => a + b), fe = w.reduce((s, wi, i) => s + wi * d[i], 0) / sw;
+    const Q = w.reduce((s, wi, i) => s + wi * (d[i] - fe) ** 2, 0), C = sw - w.reduce((s, x) => s + x * x, 0) / sw, t2 = Math.max(0, (Q - (d.length - 1)) / C);
+    const wr = v.map(x => 1 / (x + t2)), swr = wr.reduce((a, b) => a + b), re = wr.reduce((s, wi, i) => s + wi * d[i], 0) / swr;
+    return {re, se: Math.sqrt(1 / swr), I2: Math.max(0, (Q - (d.length - 1)) / Q) * 100, peso: wr[wr.length - 1] / swr}; };
+  const antes = meta(d, v), vn = 2 / nn + nd ** 2 / (4 * nn), despues = meta([...d, nd], [...v, vn]);
+  const f = x => x.toFixed(2).replace(".", ",");
+  const out = html`<div role="status"></div>`;
+  out.innerHTML = `<table class="table table-sm" style="max-width:32rem"><caption>Efectos aleatorios, antes y después del estudio nuevo</caption><thead><tr><th scope="col"></th><th scope="col">12 estudios</th><th scope="col">13 estudios</th></tr></thead><tbody>
+    <tr><th scope="row">Efecto combinado</th><td>${f(antes.re)}</td><td>${f(despues.re)}</td></tr>
+    <tr><th scope="row">IC 95 %</th><td>${f(antes.re - 1.96 * antes.se)} a ${f(antes.re + 1.96 * antes.se)}</td><td>${f(despues.re - 1.96 * despues.se)} a ${f(despues.re + 1.96 * despues.se)}</td></tr>
+    <tr><th scope="row">I²</th><td>${Math.round(antes.I2)} %</td><td>${Math.round(despues.I2)} %</td></tr>
+    <tr><th scope="row">Peso del estudio nuevo</th><td>—</td><td>${Math.round(100 * despues.peso)} %</td></tr></tbody></table>`;
+  return out;
+}
+```
+:::
+
+## 5. Sesgo de publicación
+
+Si los estudios con resultados no significativos se publican menos (capítulo 4 de *Investigación sobre la investigación*), el meta-análisis de lo publicado sobrestima el efecto. El **gráfico de embudo** (*funnel plot*) representa cada estudio por su efecto y su precisión: sin sesgo, los puntos forman un embudo simétrico; si faltan estudios pequeños con efectos pequeños, aparece un hueco en una esquina.
+
+```{webr}
+#| autorun: true
+plot(m$d, sqrt(m$var_d), ylim = rev(range(c(0, sqrt(m$var_d)))), pch = 19, col = "#2a78d6",
+     xlab = "d de Cohen", ylab = "Error típico (más preciso arriba)", main = "Gráfico de embudo")
+abline(v = re, lty = 2)
+se_seq <- seq(0, max(sqrt(m$var_d)), length.out = 50)
+lines(re - 1.96 * se_seq, se_seq, col = "grey50"); lines(re + 1.96 * se_seq, se_seq, col = "grey50")
+```
+
+::: {.callout-warning}
+## La asimetría no prueba el sesgo
+La asimetría del embudo puede deberse a otras causas: los estudios pequeños pueden ser distintos (otras poblaciones, intervenciones más intensas). Las pruebas formales de asimetría (como la de Egger) tienen poca potencia con menos de unos diez estudios. Lo mejor contra el sesgo de publicación es buscar también literatura no publicada, preprints y registros de ensayos.
+:::
+
+## Caso práctico resuelto
+
+::: {.callout-note appearance="simple" icon="false"}
+## Del protocolo al resultado
+Un grupo planifica un meta-análisis sobre el efecto de la formación en competencias informacionales en el rendimiento académico.
+
+1. **Protocolo preregistrado** (PROSPERO u OSF): pregunta, criterios de inclusión, bases de datos, tamaño del efecto (*g* de Hedges) y modelo (efectos aleatorios, porque las intervenciones son distintas).
+2. **Extracción por partida doble** de medias, desviaciones típicas y tamaños de grupo; se resuelven las discrepancias.
+3. **Análisis**: efecto combinado con IC, τ², *I*² e intervalo de predicción; diagrama de bosque.
+4. **Moderadores**: ¿el efecto es mayor en intervenciones más largas? (meta-regresión, con cautela si hay pocos estudios).
+5. **Sesgo de publicación**: gráfico de embudo y búsqueda de literatura gris; análisis de sensibilidad excluyendo estudios con alto riesgo de sesgo.
+6. **Informe** siguiendo PRISMA 2020.
+:::
+
+## Ejercicios graduados
+
+**Básico.** ¿Por qué un estudio con 200 participantes pesa más que uno con 20 en un meta-análisis?
+
+::: {.webex-solution boton="Ver solución"}
+Porque su efecto se estima con más precisión (menor varianza) y el peso es el inverso de la varianza. En efectos aleatorios la diferencia de pesos se reduce algo, porque todos comparten la varianza entre estudios τ².
+:::
+
+**Intermedio.** Con los datos del capítulo, calcula τ (la raíz de τ²) e interprétalo en la escala de *d*.
+
+::: {.webex-solution boton="Ver solución"}
+τ = √0,0151 ≈ 0,12. Los efectos verdaderos de los distintos programas se desvían de la media (0,43) en torno a 0,12 unidades de *d*: la mayoría estaría aproximadamente entre 0,2 y 0,7.
+:::
+
+**Avanzado.** Repite el análisis con el paquete **metafor** en tu ordenador (`rma(yi = d, vi = var_d, data = m, method = "DL")`) y compáralo con el método REML (`method = "REML"`). Añade el intervalo de predicción con `predict()`.
+
+::: {.webex-solution boton="Ver solución"}
+Con DL debes obtener los mismos valores que en el capítulo. REML suele dar un τ² parecido, aunque no idéntico. El intervalo de predicción es más ancho que el de confianza porque incluye la variación entre estudios.
+:::
+
+## Actividades
+
+::: {.clasificar #ia-c11-modelo titulo="¿Efectos fijos o aleatorios?" categorias="Efectos fijos|Efectos aleatorios"}
+- Doce estudios con poblaciones, intervenciones y medidas distintas → Efectos aleatorios
+- Cinco réplicas exactas del mismo experimento en el mismo laboratorio → Efectos fijos
+- Supone que todos los estudios estiman el mismo efecto → Efectos fijos
+- Estima la media de una distribución de efectos verdaderos → Efectos aleatorios
+:::
+
+::: {.ordenar #ia-c11-pasos titulo="Ordena los pasos de un meta-análisis"}
+1. Preregistrar el protocolo
+2. Buscar y seleccionar los estudios
+3. Extraer los tamaños del efecto y sus varianzas
+4. Combinar los efectos y medir la heterogeneidad
+5. Explorar moderadores y sesgo de publicación
+6. Informar siguiendo PRISMA
+:::
+
+## Reto evaluable {#reto-c11}
+
+::: {.callout-important appearance="simple" icon="false"}
+## Reto del capítulo 11 · Un meta-análisis pequeño
+1. Elige una pregunta de tu área y reúne entre 6 y 10 estudios que la aborden con un mismo tipo de medida.
+2. Extrae o calcula el tamaño del efecto y su varianza de cada estudio.
+3. Calcula el efecto combinado con efectos aleatorios, τ², *I*² y el diagrama de bosque.
+4. Discute la heterogeneidad y el posible sesgo de publicación.
+
+**Entrega:** con la [plantilla de entrega](plantillas/entrega_reto.qmd). Este reto **no tiene solución en el libro**.
+:::
+
+## Autoevaluación
+
+Responde a todas las preguntas y pulsa **Mostrar respuestas**. No cuenta para la nota.
+
+::: {.webex-check .webex-box}
+1. En un meta-análisis, cada estudio pesa según el inverso de su {{< fitb "varianza" ignorecase=true >}}
+2. El modelo de efectos fijos supone que todos los estudios estiman el mismo efecto. {{< torf true >}}
+3. En efectos aleatorios, la varianza entre estudios se representa con {{< mcq "I²" "*τ²" "Q" >}}
+4. Un *I*² del 35 % significa que el 35 % de los estudios son erróneos. {{< torf false >}}
+5. Con heterogeneidad, el intervalo de efectos aleatorios es {{< mcq "más estrecho" "*más ancho" "igual" >}} que el de efectos fijos
+6. La figura con un punto e intervalo por estudio y un rombo para el efecto combinado es el diagrama de {{< fitb "bosque" ignorecase=true >}}
+7. Un gráfico de embudo asimétrico demuestra que hay sesgo de publicación. {{< torf false >}}
+8. ¿Qué indica el intervalo de predicción?
+
+{{< longmcq "Dónde está el efecto medio con un 95 % de confianza" "*Dónde podría caer el efecto verdadero de un estudio nuevo similar" "Cuántos estudios faltan por publicar" >}}
+:::
+
+::: {.webex-solution boton="Ver explicaciones"}
+- Los estudios más precisos pesan más.
+- Solo difieren por el azar del muestreo.
+- I² es una proporción; Q, un estadístico de contraste.
+- Es la proporción de la variación debida a diferencias reales entre estudios.
+- Incorpora la variación entre estudios.
+- *Forest plot*.
+- Puede deberse a otras diferencias entre estudios pequeños y grandes.
+- Incluye la variación entre estudios, no solo la incertidumbre de la media.
+:::

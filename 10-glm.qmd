@@ -1,0 +1,332 @@
+---
+engine: markdown
+---
+
+# Capítulo 10. Más allá de la recta: regresión logística y de Poisson {#sec-cap10}
+
+::: {.callout-note appearance="default"}
+## Objetivos
+- Elegir el modelo adecuado según el tipo de variable respuesta: continua, binaria o de recuento.
+- Ajustar e interpretar una regresión logística (*odds ratios*) y una de Poisson (razones de tasas).
+- Detectar la sobredispersión en los recuentos y corregirla.
+:::
+
+::: {.callout-note appearance="simple" icon="false"}
+## Glosario del capítulo
+[Modelo lineal generalizado](92-glosario.qmd#gl-glm) · [Función de enlace](92-glosario.qmd#gl-enlace) · [Regresión logística](92-glosario.qmd#gl-logistica) · [Regresión de Poisson](92-glosario.qmd#gl-poisson) · [Sobredispersión](92-glosario.qmd#gl-sobredispersion)
+:::
+
+::: {.callout-tip appearance="simple" icon="false"}
+## Descargas
+[Plantilla de entrega del reto (.qmd)](plantillas/entrega_reto.qmd){.btn .btn-outline-primary .btn-sm download="entrega_reto.qmd"}
+:::
+
+## Lectura obligatoria
+
+::: {.lectura}
+Coxe, S.; West, S. G.; Aiken, L. S. (2009). [The analysis of count data: A gentle introduction to Poisson regression and its alternatives](https://doi.org/10.1080/00223890802634175). *Journal of Personality Assessment*, 91(2), 121-136.
+:::
+
+### Lecturas complementarias {.unnumbered}
+
+- @norton2018 — Por qué la *odds ratio* de una regresión logística se interpreta mal con tanta frecuencia.
+
+## 1. Cuando la recta no sirve
+
+La regresión del capítulo 6 supone que la respuesta es **continua** y que los residuos se reparten de forma simétrica alrededor de la recta. Muchas variables de investigación no cumplen eso:
+
+| Tipo de respuesta | Ejemplos | Problema de la regresión lineal | Modelo adecuado |
+|---|---|---|---|
+| Continua | Nota, tiempo, puntuación de una escala | — | Regresión lineal |
+| **Binaria** | Aprueba o no, publica en abierto o no, abandona el doctorado | Predice probabilidades menores que 0 o mayores que 1 | **Regresión logística** |
+| **Recuento** | Citas, artículos publicados, préstamos | Predice recuentos negativos; la variabilidad crece con la media | **Regresión de Poisson** (o binomial negativa) |
+
+: El tipo de respuesta decide el modelo {#tbl-c10-modelos}
+
+Los tres pertenecen a la familia de los **modelos lineales generalizados** (GLM). La idea común: seguimos combinando los predictores de forma lineal (β₀ + β₁x₁ + …), pero esa combinación no predice la respuesta directamente, sino una **transformación** de su media, que se llama **función de enlace**.
+
+```{dot}
+//| label: fig-c10-glm
+//| fig-cap: "Un modelo lineal generalizado: predictores lineales, función de enlace y distribución de la respuesta."
+//| fig-alt: "Tres cajas de izquierda a derecha: la combinación lineal de los predictores, la función de enlace (identidad, logit o logaritmo) y la media de la respuesta según su distribución (normal, binomial o Poisson)."
+digraph {
+  bgcolor="white"; pad=0.2; rankdir=LR;
+  node [shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#1a4d8f", fontname="Helvetica", fontsize=11];
+  edge [color="#45433f", fontname="Helvetica", fontsize=10];
+  a [label="β₀ + β₁x₁ + β₂x₂\n(predictor lineal)"]; b [label="Función de enlace\nidentidad · logit · log", fillcolor="#fff7e0"]; c [label="Media de la respuesta\nnormal · binomial · Poisson", fillcolor="#eaf6ef"];
+  a -> b [label="se transforma"]; b -> c;
+}
+```
+
+## 2. Regresión logística: respuestas sí/no
+
+Para una respuesta binaria, el modelo predice el **logaritmo de las *odds*** (el *logit*) de que ocurra el resultado. Al exponenciar un coeficiente obtenemos una ***odds ratio***: cuánto se multiplican las *odds* por cada unidad del predictor (capítulo 8).
+
+```{webr}
+#| autorun: true
+d <- read.csv("datos/estudio.csv")
+d$aprueba <- as.integer(d$nota >= 5)
+m <- glm(aprueba ~ horas + grupo, data = d, family = binomial)
+summary(m)$coefficients
+round(exp(coef(m)), 2)                 # odds ratios
+round(exp(confint.default(m)), 2)      # IC 95 % (aproximación de Wald)
+```
+
+**Cómo se lee**: cada hora semanal de estudio multiplica las *odds* de aprobar por 1,22 (IC 95 %: 1,09 a 1,37), manteniendo constante el grupo. La tutoría tiene una OR de 1,90, pero su intervalo incluye el 1: con estos datos no podemos descartar que no tenga efecto.
+
+::: {.callout-warning}
+## Las *odds ratios* no son riesgos relativos
+Como vimos en el capítulo 8, cuando el resultado es frecuente (aquí aprueba el 80 %) la OR exagera la diferencia de probabilidades. Para comunicar resultados, es mejor traducirlos a **probabilidades predichas** para casos concretos, como en la tabla siguiente.
+:::
+
+```{webr}
+#| autorun: true
+nuevos <- data.frame(horas = c(8, 14, 20, 8, 14, 20), grupo = rep(c("control", "tutoria"), each = 3))
+nuevos$prob_aprobar <- round(predict(m, newdata = nuevos, type = "response"), 2)
+nuevos
+```
+
+La tabla dice lo mismo que los coeficientes, pero en una escala que cualquiera entiende: con 8 horas semanales, la probabilidad predicha de aprobar es bastante menor que con 20, y la diferencia entre grupos es pequeña en comparación.
+
+## Laboratorio: la curva logística {#lab-c10-logistica}
+
+::: {.laboratorio}
+::: {.laboratorio-etiqueta}
+Laboratorio · cálculo en tu navegador
+:::
+
+Mueve la constante y la pendiente del modelo logit(p) = β₀ + β₁·x. Fíjate en que el efecto de x sobre la **probabilidad** no es constante: es mayor en el centro de la curva que en los extremos, aunque la *odds ratio* sea la misma en todas partes.
+
+```{ojs}
+//| echo: false
+rango = window.Lab.rango
+viewof b0 = rango("Constante β₀", [-6, 2], {step: 0.1, value: -1.3, formato: x => x.toFixed(1).replace(".", ",")})
+viewof b1 = rango("Pendiente β₁", [0, 0.6], {step: 0.01, value: 0.2, formato: x => x.toFixed(2).replace(".", ",")})
+```
+
+```{ojs}
+//| echo: false
+{
+  const p = x => 1 / (1 + Math.exp(-(b0 + b1 * x)));
+  const X = x => 40 + x * 16, Y = v => 190 - v * 160;
+  let path = ""; for (let x = 0; x <= 25; x += 0.25) path += (x ? "L" : "M") + X(x).toFixed(1) + "," + Y(p(x)).toFixed(1);
+  const d = html`<div role="status"></div>`;
+  const f = x => x.toFixed(2).replace(".", ",");
+  d.innerHTML = `<svg viewBox="0 0 460 220" width="100%" style="max-width:500px" role="img" aria-label="Curva logística de la probabilidad según x">
+    <line x1="40" x2="440" y1="190" y2="190" stroke="currentColor" stroke-opacity=".4"/><line x1="40" x2="40" y1="20" y2="190" stroke="currentColor" stroke-opacity=".4"/>
+    <text x="34" y="34" font-size="10" text-anchor="end" fill="currentColor">1</text><text x="34" y="193" font-size="10" text-anchor="end" fill="currentColor">0</text>
+    ${[0, 5, 10, 15, 20, 25].map(t => `<text x="${X(t)}" y="206" font-size="10" text-anchor="middle" fill="currentColor">${t}</text>`).join("")}
+    <path d="${path}" fill="none" stroke="#2a78d6" stroke-width="3"/></svg>
+    <p>Odds ratio por unidad de x: <strong>${f(Math.exp(b1))}</strong>. Probabilidad con x = 5: <strong>${f(p(5))}</strong>; con x = 6: <strong>${f(p(6))}</strong> (+${f(p(6) - p(5))}). Con x = 20: <strong>${f(p(20))}</strong>; con x = 21: <strong>${f(p(21))}</strong> (+${f(p(21) - p(20))}).</p>`;
+  return d;
+}
+```
+:::
+
+### Ejercicio 10.1 {.unnumbered}
+
+Calcula la *odds ratio* de las horas de estudio a partir del modelo.
+
+```{webr}
+#| exercise: c10_or
+#| setup: true
+d <- read.csv("datos/estudio.csv")
+d$aprueba <- as.integer(d$nota >= 5)
+m <- glm(aprueba ~ horas + grupo, data = d, family = binomial)
+```
+
+```{webr}
+#| exercise: c10_or
+______(coef(m)["horas"])
+```
+
+::: {.hint exercise="c10_or"}
+Los coeficientes están en la escala del logit; para pasar a *odds ratio* se aplica la función exponencial, `exp()`.
+:::
+
+::: {.solution exercise="c10_or"}
+```r
+exp(coef(m)["horas"])
+```
+1,22: cada hora más de estudio semanal multiplica las *odds* de aprobar por 1,22.
+:::
+
+```{webr}
+#| exercise: c10_or
+#| check: true
+if (isTRUE(all.equal(as.numeric(.result), as.numeric(exp(coef(m)["horas"]))))) list(correct = TRUE, message = "Correcto: OR ≈ 1,22.") else
+  list(correct = FALSE, message = "Aplica exp() al coeficiente.")
+```
+
+## 3. Regresión de Poisson: recuentos
+
+Para recuentos (citas, publicaciones), el modelo de Poisson predice el **logaritmo de la media**. Al exponenciar los coeficientes obtenemos **razones de tasas** (*incidence rate ratios*, IRR): cuánto se multiplica el recuento esperado por cada unidad del predictor.
+
+```{webr}
+#| autorun: true
+a <- read.csv("datos/articulos.csv")
+p <- glm(citas ~ autores + abierto + antiguedad, data = a, family = poisson)
+round(exp(coef(p)), 3)          # razones de tasas
+```
+
+**Cómo se lee**: cada autor adicional multiplica las citas esperadas por 1,11 (un 11 % más); los artículos en abierto reciben un 37 % más de citas esperadas que los cerrados con el mismo número de autores y la misma antigüedad; cada año de antigüedad, un 22 % más.
+
+### La sobredispersión
+
+El modelo de Poisson supone que la **varianza es igual a la media**. Con citas casi nunca ocurre: unos pocos artículos reciben muchísimas. Compruébalo:
+
+```{webr}
+#| autorun: true
+c(media = mean(a$citas), varianza = var(a$citas))
+sum(residuals(p, type = "pearson")^2) / p$df.residual   # dispersión: debería rondar 1
+```
+
+La varianza es seis veces la media y el índice de dispersión ronda 3,5. Con sobredispersión, los coeficientes de Poisson siguen siendo razonables, pero los **errores típicos son demasiado pequeños** y los valores *p*, demasiado optimistas. Dos soluciones habituales:
+
+```{webr}
+#| autorun: true
+q <- glm(citas ~ autores + abierto + antiguedad, data = a, family = quasipoisson)
+cbind(poisson = round(sqrt(diag(vcov(p))), 3), quasipoisson = round(sqrt(diag(vcov(q))), 3))   # errores típicos
+```
+
+- **Cuasi-Poisson** (`family = quasipoisson`): mismos coeficientes y errores típicos multiplicados por la raíz del índice de dispersión.
+- **Binomial negativa** (`MASS::glm.nb()`): un modelo con un parámetro extra para la variabilidad. Es la opción más habitual con citas.
+
+::: {.callout-tip}
+## Recuentos con distinto tiempo de exposición
+Si los artículos llevan distinto tiempo publicados, lo que interesa es la **tasa** de citas por año. Se modela añadiendo `offset(log(antiguedad))` en la fórmula en lugar de la antigüedad como predictor. Así el modelo estima citas por año.
+:::
+
+### Ejercicio 10.2 {.unnumbered}
+
+Calcula el índice de dispersión del modelo de Poisson.
+
+```{webr}
+#| exercise: c10_disp
+#| setup: true
+a <- read.csv("datos/articulos.csv")
+p <- glm(citas ~ autores + abierto + antiguedad, data = a, family = poisson)
+```
+
+```{webr}
+#| exercise: c10_disp
+sum(residuals(p, type = "pearson")^2) / p$______
+```
+
+::: {.hint exercise="c10_disp"}
+Se divide entre los grados de libertad residuales del modelo: `df.residual`.
+:::
+
+::: {.solution exercise="c10_disp"}
+```r
+sum(residuals(p, type = "pearson")^2) / p$df.residual
+```
+≈ 3,5: hay sobredispersión. Los errores típicos de Poisson son demasiado pequeños; usa cuasi-Poisson o binomial negativa.
+:::
+
+```{webr}
+#| exercise: c10_disp
+#| check: true
+ref <- sum(residuals(p, type = "pearson")^2) / p$df.residual
+if (isTRUE(all.equal(as.numeric(.result), ref))) list(correct = TRUE, message = "Correcto: ≈ 3,5, hay sobredispersión.") else
+  list(correct = FALSE, message = "Divide entre p$df.residual.")
+```
+
+## 4. Informar de un GLM
+
+En un artículo, informa de:
+
+1. El **modelo** y por qué (binaria → logística; recuento → Poisson o binomial negativa), y cómo comprobaste la sobredispersión.
+2. Los coeficientes **exponenciados** (OR o IRR) con su intervalo de confianza al 95 %.
+3. Una traducción a **probabilidades o recuentos predichos** para casos típicos.
+4. El tamaño de la muestra y, en la logística, cuántos casos tienen el resultado (con pocos eventos por predictor, las estimaciones son inestables).
+
+## Caso práctico resuelto
+
+::: {.callout-note appearance="simple" icon="false"}
+## ¿Se citan más los artículos en abierto?
+Una investigadora quiere estimar la «ventaja de citación» del acceso abierto con 300 artículos (los datos de `articulos.csv`).
+
+1. **Tipo de respuesta**: citas, un recuento muy asimétrico. Descarta la regresión lineal.
+2. **Primer modelo**: Poisson con autores, acceso abierto y antigüedad. IRR del acceso abierto = 1,37.
+3. **Diagnóstico**: índice de dispersión ≈ 3,5. Pasa a binomial negativa; la IRR apenas cambia, pero su intervalo se ensancha.
+4. **Informe**: «Los artículos en abierto recibieron un 37 % más de citas esperadas (IRR = 1,37; IC 95 %…), controlando el número de autores y la antigüedad».
+5. **Límite**: es un estudio observacional; los autores podrían publicar en abierto sus mejores trabajos (sesgo de selección). Una asociación no prueba la ventaja causal.
+:::
+
+## Ejercicios graduados
+
+**Básico.** ¿Qué modelo usarías para cada respuesta? (a) Número de préstamos anuales de una biblioteca; (b) si un artículo tiene datos abiertos o no; (c) la puntuación en una escala de 0 a 100.
+
+::: {.webex-solution boton="Ver solución"}
+(a) Poisson o binomial negativa (recuento); (b) logística (binaria); (c) regresión lineal (continua; si se acumulan muchos valores en 0 o 100, conviene revisarlo).
+:::
+
+**Intermedio.** Con el modelo logístico, calcula la probabilidad predicha de aprobar para una persona del grupo control que estudia 12 horas.
+
+::: {.webex-solution boton="Ver solución"}
+`predict(m, data.frame(horas = 12, grupo = "control"), type = "response")`. A mano: logit = −1,31 + 0,198 × 12 = 1,07; p = 1 / (1 + e^−1,07) ≈ 0,74.
+:::
+
+**Avanzado.** Repite el análisis de citas con `offset(log(antiguedad))` en lugar de la antigüedad como predictor. ¿Qué cambia en la interpretación?
+
+::: {.webex-solution boton="Ver solución"}
+El modelo pasa a estimar **citas por año**. Las IRR de autores y acceso abierto se interpretan como diferencias en la tasa anual de citas. Si la tasa no es constante en el tiempo (las citas suelen acelerar y luego frenar), el modelo con la antigüedad como predictor puede ajustarse mejor.
+:::
+
+## Actividades
+
+::: {.clasificar #ia-c10-modelo titulo="¿Qué modelo corresponde?" categorias="Lineal|Logística|Poisson o binomial negativa"}
+- Número de artículos publicados en cinco años → Poisson o binomial negativa
+- Si una tesis se defiende en plazo o no → Logística
+- Tiempo en minutos para completar una búsqueda → Lineal
+- Número de descargas de un conjunto de datos → Poisson o binomial negativa
+- Si una revista exige datos abiertos o no → Logística
+:::
+
+::: {.clasificar #ia-c10-lectura titulo="¿Cómo se lee el coeficiente exponenciado?" categorias="Odds ratio|Razón de tasas"}
+- «Cada hora de estudio multiplica por 1,22 las odds de aprobar» → Odds ratio
+- «Cada autor más multiplica por 1,11 las citas esperadas» → Razón de tasas
+- El resultado de exp(coef()) en una regresión logística → Odds ratio
+- El resultado de exp(coef()) en una regresión de Poisson → Razón de tasas
+:::
+
+## Reto evaluable {#reto-c10}
+
+::: {.callout-important appearance="simple" icon="false"}
+## Reto del capítulo 10 · Un GLM con tus datos
+1. Elige una respuesta binaria o de recuento de tu investigación (o de `articulos.csv`).
+2. Justifica el modelo y ajústalo con R.
+3. Comprueba la sobredispersión si es un recuento y corrígela si hace falta.
+4. Informa de los coeficientes exponenciados con su IC y de las predicciones para tres casos típicos.
+
+**Entrega:** con la [plantilla de entrega](plantillas/entrega_reto.qmd). Este reto **no tiene solución en el libro**.
+:::
+
+## Autoevaluación
+
+Responde a todas las preguntas y pulsa **Mostrar respuestas**. No cuenta para la nota.
+
+::: {.webex-check .webex-box}
+1. Para una respuesta binaria, el modelo adecuado es la regresión {{< fitb "logística" "logistica" ignorecase=true >}}
+2. En la regresión logística, exponenciar un coeficiente da una {{< mcq "diferencia de probabilidades" "*odds ratio" "razón de tasas" >}}
+3. En una curva logística, el efecto de x sobre la probabilidad es igual en todo el rango. {{< torf false >}}
+4. La regresión de Poisson supone que la varianza es igual a la {{< fitb "media" ignorecase=true >}}
+5. Un índice de dispersión de 3,5 indica {{< mcq "infradispersión" "*sobredispersión" "un buen ajuste" >}}
+6. Con sobredispersión, los errores típicos de Poisson son demasiado {{< mcq "grandes" "*pequeños" "exactos" >}}
+7. Para modelar citas por año con distinto tiempo de exposición se usa un {{< fitb "offset" ignorecase=true >}}
+8. ¿Por qué conviene traducir una regresión logística a probabilidades predichas?
+
+{{< longmcq "Porque los coeficientes son incorrectos" "*Porque las probabilidades se entienden mejor y evitan confundir odds ratios con riesgos relativos" "Porque así lo exige R" >}}
+:::
+
+::: {.webex-solution boton="Ver explicaciones"}
+- Predice el logit de la probabilidad.
+- Cuánto se multiplican las odds por unidad del predictor.
+- Es mayor en el centro de la curva.
+- Por eso falla con las citas.
+- Debería rondar 1.
+- Y los valores p, demasiado optimistas.
+- `offset(log(tiempo))`.
+- Como en el capítulo 8.
+:::

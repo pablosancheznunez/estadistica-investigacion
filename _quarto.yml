@@ -54,6 +54,8 @@ book:
     - 07-bayes.qmd
     - 08-categoricos.qmd
     - 09-remuestreo.qmd
+    - 10-glm.qmd
+    - 11-metaanalisis.qmd
   appendices:
   - 90-chuleta.qmd
   - 94-laboratorio.qmd

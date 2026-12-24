@@ -160,3 +160,33 @@ Contraste que baraja las etiquetas de los grupos para simular la hipótesis nula
 
 ### Semilla {#gl-semilla}
 Número que fija el generador de números aleatorios para que una simulación se pueda reproducir (set.seed() en R). → [Capítulo 9](09-remuestreo.qmd)
+
+### Modelo lineal generalizado {#gl-glm}
+Familia de modelos que combina los predictores de forma lineal y los relaciona con la media de la respuesta mediante una función de enlace; incluye la regresión lineal, la logística y la de Poisson. → [Capítulo 10](10-glm.qmd)
+
+### Función de enlace {#gl-enlace}
+Transformación de la media de la respuesta que se modela como combinación lineal de los predictores (identidad, logit, logaritmo). → [Capítulo 10](10-glm.qmd)
+
+### Regresión logística {#gl-logistica}
+Modelo para respuestas binarias que predice el logaritmo de las odds; sus coeficientes exponenciados son odds ratios. → [Capítulo 10](10-glm.qmd)
+
+### Regresión de Poisson {#gl-poisson}
+Modelo para recuentos que predice el logaritmo de la media; sus coeficientes exponenciados son razones de tasas. → [Capítulo 10](10-glm.qmd)
+
+### Sobredispersión {#gl-sobredispersion}
+Situación en la que la varianza de un recuento es mayor que su media; con ella, los errores típicos de Poisson son demasiado pequeños. → [Capítulo 10](10-glm.qmd)
+
+### Meta-análisis {#gl-metaanalisis}
+Combinación estadística de los tamaños del efecto de varios estudios sobre una misma pregunta. → [Capítulo 11](11-metaanalisis.qmd)
+
+### Efectos aleatorios {#gl-aleatorios}
+Modelo de meta-análisis que supone que cada estudio estima su propio efecto verdadero, distribuido alrededor de una media con varianza τ². → [Capítulo 11](11-metaanalisis.qmd)
+
+### Heterogeneidad {#gl-heterogeneidad}
+Variación entre los efectos de los estudios mayor de la esperada por azar; se describe con Q, τ² e I². → [Capítulo 11](11-metaanalisis.qmd)
+
+### Diagrama de bosque {#gl-bosque}
+Figura de un meta-análisis con el efecto e intervalo de cada estudio y un rombo para el efecto combinado (forest plot). → [Capítulo 11](11-metaanalisis.qmd)
+
+### Gráfico de embudo {#gl-embudo}
+Gráfico del efecto de cada estudio frente a su precisión; su asimetría puede indicar sesgo de publicación (funnel plot). → [Capítulo 11](11-metaanalisis.qmd)
