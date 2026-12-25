@@ -1,0 +1,311 @@
+---
+engine: markdown
+---
+
+# Capítulo 12. Datos agrupados: modelos multinivel {#sec-cap12}
+
+::: {.callout-note appearance="default"}
+## Objetivos
+- Reconocer cuándo los datos están agrupados (estudiantes en centros, artículos en revistas, respuestas en personas) y por qué eso importa.
+- Calcular e interpretar la correlación intraclase.
+- Ajustar un modelo multinivel con interceptos aleatorios e interpretar sus partes fija y aleatoria.
+:::
+
+::: {.callout-note appearance="simple" icon="false"}
+## Glosario del capítulo
+[Datos agrupados](92-glosario.qmd#gl-agrupados) · [Correlación intraclase](92-glosario.qmd#gl-icc) · [Modelo multinivel](92-glosario.qmd#gl-multinivel) · [Efecto aleatorio](92-glosario.qmd#gl-efecto-aleatorio) · [Falacia ecológica](92-glosario.qmd#gl-falacia-ecologica)
+:::
+
+::: {.callout-tip appearance="simple" icon="false"}
+## Descargas
+[Plantilla de entrega del reto (.qmd)](plantillas/entrega_reto.qmd){.btn .btn-outline-primary .btn-sm download="entrega_reto.qmd"}
+:::
+
+## Lectura obligatoria
+
+::: {.lectura}
+Bates, D.; Mächler, M.; Bolker, B.; Walker, S. (2015). [Fitting linear mixed-effects models using lme4](https://doi.org/10.18637/jss.v067.i01). *Journal of Statistical Software*, 67(1), 1-48. Secciones 1 y 2.
+:::
+
+### Lecturas complementarias {.unnumbered}
+
+- @aarts2014 — Por qué ignorar la estructura agrupada de los datos multiplica los falsos positivos en investigación.
+
+## 1. Cuando las observaciones no son independientes
+
+Casi todos los métodos de los capítulos anteriores suponen que las observaciones son **independientes**. Pero en investigación es muy frecuente que vengan en **grupos**: estudiantes de un mismo centro, artículos de una misma revista, mediciones repetidas de una misma persona, células de un mismo animal. Las observaciones de un grupo se parecen entre sí más que a las de otros grupos.
+
+Si lo ignoras, el análisis cree que tiene más información de la que tiene: los **errores típicos son demasiado pequeños** y los valores *p*, demasiado optimistas. @aarts2014 mostraron que en neurociencia este error era habitual y podía disparar la tasa de falsos positivos.
+
+```{dot}
+//| label: fig-c12-niveles
+//| fig-cap: "Dos niveles: estudiantes (nivel 1) dentro de centros (nivel 2)."
+//| fig-alt: "Tres cajas de centro en la fila superior, cada una con flechas hacia cuatro estudiantes en la fila inferior. Las variables del centro (por ejemplo, si es privado) están en el nivel 2; las de los estudiantes (horas de estudio, nota), en el nivel 1."
+digraph {
+  bgcolor="white"; pad=0.2; rankdir=TB;
+  node [shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#1a4d8f", fontname="Helvetica", fontsize=10];
+  edge [color="#45433f"];
+  c1 [label="Centro 1", fillcolor="#fff7e0"]; c2 [label="Centro 2", fillcolor="#fff7e0"]; c3 [label="Centro 3", fillcolor="#fff7e0"];
+  node [shape=circle, width=0.35, fixedsize=true, label=""];
+  a1; a2; a3; b1; b2; b3; d1; d2; d3;
+  c1 -> a1; c1 -> a2; c1 -> a3; c2 -> b1; c2 -> b2; c2 -> b3; c3 -> d1; c3 -> d2; c3 -> d3;
+}
+```
+
+## 2. ¿Cuánto se parecen? La correlación intraclase
+
+`datos/centros.csv` contiene 600 estudiantes **simulados** de 30 centros (20 por centro), con sus horas semanales de estudio, si el centro es privado y su nota.
+
+La **correlación intraclase** (ICC) es la proporción de la variación total que se debe a diferencias **entre** grupos. Una ICC de 0 significa que el centro no importa; de 1, que todos los estudiantes de un centro tienen la misma nota.
+
+```{webr}
+#| autorun: true
+d <- read.csv("datos/centros.csv")
+a <- anova(lm(nota ~ centro, data = d))
+msb <- a["centro", "Mean Sq"]; msw <- a["Residuals", "Mean Sq"]; n <- 20
+var_entre <- (msb - msw) / n
+c(var_entre = var_entre, var_dentro = msw, ICC = var_entre / (var_entre + msw))
+```
+
+Una ICC de 0,20 significa que el 20 % de la variación de las notas se debe al centro. Parece poco, pero con 20 estudiantes por centro basta para sesgar mucho los errores típicos. El **efecto de diseño** aproxima cuánto se inflan las varianzas: 1 + (n − 1) × ICC = 1 + 19 × 0,20 ≈ 4,9. Es como si los 600 estudiantes valieran solo unos 120 independientes.
+
+### Ejercicio 12.1 {.unnumbered}
+
+Calcula el efecto de diseño con la ICC del ejemplo.
+
+```{webr}
+#| exercise: c12_deff
+#| setup: true
+d <- read.csv("datos/centros.csv")
+a <- anova(lm(nota ~ centro, data = d))
+msb <- a["centro", "Mean Sq"]; msw <- a["Residuals", "Mean Sq"]
+icc <- ((msb - msw) / 20) / ((msb - msw) / 20 + msw)
+```
+
+```{webr}
+#| exercise: c12_deff
+1 + (20 - 1) * ______
+```
+
+::: {.hint exercise="c12_deff"}
+Multiplica (n − 1) por la ICC, guardada en el objeto `icc`.
+:::
+
+::: {.solution exercise="c12_deff"}
+```r
+1 + (20 - 1) * icc
+```
+≈ 4,9: las varianzas de las estimaciones de nivel de centro se multiplican por casi cinco si se ignora la agrupación.
+:::
+
+```{webr}
+#| exercise: c12_deff
+#| check: true
+if (isTRUE(all.equal(as.numeric(.result), 1 + 19 * icc))) list(correct = TRUE, message = "Correcto: efecto de diseño ≈ 4,9.") else
+  list(correct = FALSE, message = "Usa el objeto icc.")
+```
+
+## 3. Tres formas de analizar datos agrupados
+
+¿Sacan mejores notas los estudiantes de centros privados? Compara tres análisis:
+
+```{webr}
+#| autorun: true
+# 1. Ignorar la agrupación (análisis ingenuo)
+round(coef(summary(lm(nota ~ horas + privado, data = d)))["privadosi", 1:2], 3)
+# 2. Agregar por centro (30 observaciones)
+m <- aggregate(cbind(nota, horas) ~ centro + privado, data = d, FUN = mean)
+round(coef(summary(lm(nota ~ horas + privado, data = m)))["privadosi", 1:2], 3)
+```
+
+El análisis ingenuo estima el efecto con un error típico de 0,11 y lo declara muy significativo; el agregado, con un error típico de 0,27, ya no permite descartar que sea cero. El agregado respeta que solo hay 30 centros, pero **tira información**: pierde la variación dentro de los centros y no puede estimar bien el efecto de las horas, que es de nivel individual. Además, interpretar relaciones agregadas como si fueran individuales es la **falacia ecológica**.
+
+La tercera vía es el **modelo multinivel** (o de efectos mixtos), que modela a la vez los dos niveles:
+
+$$
+\text{nota}_{ij} = \beta_0 + \beta_1\,\text{horas}_{ij} + \beta_2\,\text{privado}_j + u_j + \varepsilon_{ij}
+$$
+
+Los coeficientes β son los **efectos fijos** (iguales para todos); $u_j$ es el **efecto aleatorio** del centro *j* (cuánto se desvía su media), con varianza $\tau^2$; y $\varepsilon_{ij}$ es el error de cada estudiante. En tu ordenador, con el paquete **lme4** [@bates2015]:
+
+```r
+library(lme4)
+m3 <- lmer(nota ~ horas + privado + (1 | centro), data = d)
+summary(m3)       # efectos fijos y varianzas de centro y residual
+confint(m3)       # intervalos de confianza
+```
+
+El modelo multinivel da un error típico del efecto de *privado* parecido al del análisis agregado (porque es una variable de centro), y a la vez estima con precisión el efecto de las horas usando a todos los estudiantes. Es el análisis adecuado en la mayoría de los casos.
+
+| Análisis | Unidad | Problema |
+|---|---|---|
+| Ingenuo (todos los individuos) | 600 estudiantes | Errores típicos demasiado pequeños para las variables de grupo |
+| Agregado (medias por grupo) | 30 centros | Pierde información y arriesga la falacia ecológica |
+| **Multinivel** | Estudiantes en centros | Requiere suficientes grupos (orientativamente, 20-30 o más) |
+
+: Tres formas de analizar datos agrupados {#tbl-c12-tres}
+
+## Laboratorio: ¿cuánto se inflan los errores? {#lab-c12-deff}
+
+::: {.laboratorio}
+::: {.laboratorio-etiqueta}
+Laboratorio · cálculo en tu navegador
+:::
+
+Cambia la ICC y el tamaño de los grupos. El laboratorio calcula el efecto de diseño y el **tamaño muestral efectivo**: cuántas observaciones independientes equivalen a tus datos.
+
+```{ojs}
+//| echo: false
+rango = window.Lab.rango
+viewof icc12 = rango("Correlación intraclase (ICC)", [0, 0.6], {step: 0.01, value: 0.2, formato: x => x.toFixed(2).replace(".", ",")})
+viewof ng12 = rango("Observaciones por grupo", [2, 100], {value: 20})
+viewof g12 = rango("Número de grupos", [5, 200], {value: 30})
+```
+
+```{ojs}
+//| echo: false
+{
+  const deff = 1 + (ng12 - 1) * icc12, n = ng12 * g12, ef = n / deff;
+  const f = x => x.toFixed(1).replace(".", ",");
+  const d = html`<div role="status"></div>`;
+  d.innerHTML = `<p>Observaciones: <strong>${n}</strong> · efecto de diseño: <strong>${f(deff)}</strong> · tamaño efectivo: <strong>${Math.round(ef)}</strong></p>
+    <p>Los errores típicos ingenuos son unas <strong>${f(Math.sqrt(deff))}</strong> veces demasiado pequeños.</p>
+    <p class="${deff < 1.5 ? "lab-bien" : deff < 3 ? "lab-medio" : "lab-mal"}">${deff < 1.5 ? "La agrupación apenas afecta." : deff < 3 ? "La agrupación importa: usa un modelo multinivel." : "Ignorar la agrupación llevaría a conclusiones muy optimistas."}</p>`;
+  return d;
+}
+```
+:::
+
+### Ejercicio 12.2 {.unnumbered}
+
+Ajusta el modelo con el centro como factor (efectos fijos de centro) y extrae el coeficiente de las horas.
+
+```{webr}
+#| exercise: c12_fe
+#| setup: true
+d <- read.csv("datos/centros.csv")
+```
+
+```{webr}
+#| exercise: c12_fe
+m_fe <- lm(nota ~ horas + ______, data = d)
+coef(m_fe)["horas"]
+```
+
+::: {.hint exercise="c12_fe"}
+Añade la variable que identifica el grupo: `centro`.
+:::
+
+::: {.solution exercise="c12_fe"}
+```r
+m_fe <- lm(nota ~ horas + centro, data = d)
+coef(m_fe)["horas"]
+```
+≈ 0,19: cada hora semanal más se asocia con 0,19 puntos más **comparando estudiantes del mismo centro**. Los efectos fijos de centro controlan todo lo que es común al centro, pero no permiten estimar variables de centro como *privado*.
+:::
+
+```{webr}
+#| exercise: c12_fe
+#| check: true
+ref <- coef(lm(nota ~ horas + centro, data = d))["horas"]
+if (isTRUE(all.equal(as.numeric(.result), as.numeric(ref)))) list(correct = TRUE, message = "Correcto: ≈ 0,19 dentro de cada centro.") else
+  list(correct = FALSE, message = "Añade centro a la fórmula.")
+```
+
+## 4. Más allá del intercepto aleatorio
+
+- **Pendientes aleatorias**: `(1 + horas | centro)` permite que el efecto de las horas varíe entre centros.
+- **Medidas repetidas**: las observaciones de una misma persona son un grupo; el modelo multinivel sustituye al ANOVA de medidas repetidas y admite datos perdidos.
+- **Respuestas no normales**: `glmer()` combina los modelos del capítulo 10 con efectos aleatorios.
+- **Grupos cruzados**: participantes que responden a los mismos estímulos, `(1 | persona) + (1 | estimulo)`.
+
+## Caso práctico resuelto
+
+::: {.callout-note appearance="simple" icon="false"}
+## ¿Mejora la tutoría los resultados en 40 centros?
+Un equipo evalúa un programa de tutoría aplicado en 20 de 40 centros (asignados al azar por centro).
+
+1. **Diagnóstico**: los estudiantes están anidados en centros y el tratamiento se asignó por centro: la unidad de asignación es el centro.
+2. **ICC** de la nota en los datos previos: 0,15; con 25 estudiantes por centro, efecto de diseño ≈ 4,6.
+3. **Potencia**: el cálculo de potencia se hace con el tamaño efectivo, no con los 1000 estudiantes.
+4. **Modelo**: `lmer(nota ~ tutoria + nota_previa + (1 | centro))`.
+5. **Informe**: efecto de la tutoría con su IC, varianzas de centro y residual, ICC y número de centros. El análisis ingenuo, que el equipo también hizo, habría dado un intervalo la mitad de ancho.
+:::
+
+## Ejercicios graduados
+
+**Básico.** Pon tres ejemplos de datos agrupados de tu área e identifica los niveles.
+
+::: {.webex-solution boton="Ver solución"}
+Por ejemplo: artículos (nivel 1) en revistas (nivel 2); respuestas a ítems (nivel 1) en participantes (nivel 2); citas por año (nivel 1) de artículos (nivel 2) en revistas (nivel 3).
+:::
+
+**Intermedio.** Calcula la ICC de las horas de estudio en lugar de la nota. ¿Varían las horas entre centros?
+
+::: {.webex-solution boton="Ver solución"}
+Repite el cálculo con `lm(horas ~ centro)`. En estos datos simulados, las horas no dependen del centro y la ICC es casi cero: no todas las variables de un mismo conjunto de datos están igual de agrupadas.
+:::
+
+**Avanzado.** En tu ordenador, ajusta el modelo multinivel con **lme4** y compara el error típico de *privado* con los dos análisis del capítulo.
+
+::: {.webex-solution boton="Ver solución"}
+`summary(lmer(nota ~ horas + privado + (1 | centro), data = d))`. El error típico de *privado* debería estar cerca del agregado (≈ 0,27) y lejos del ingenuo (≈ 0,11); el de *horas*, cerca del de efectos fijos de centro.
+:::
+
+## Actividades
+
+::: {.clasificar #ia-c12-nivel titulo="¿Variable de nivel 1 o de nivel 2?" categorias="Nivel 1 (individuo)|Nivel 2 (grupo)"}
+- Horas de estudio de cada estudiante → Nivel 1 (individuo)
+- Si el centro es público o privado → Nivel 2 (grupo)
+- Número de autores de cada artículo de una revista → Nivel 1 (individuo)
+- Factor de impacto de la revista → Nivel 2 (grupo)
+- Edad de cada participante en un estudio con varias mediciones por persona → Nivel 2 (grupo)
+:::
+
+::: {.ordenar #ia-c12-pasos titulo="Ordena el análisis de datos agrupados"}
+1. Identificar los niveles y la unidad de asignación
+2. Calcular la correlación intraclase
+3. Ajustar un modelo multinivel
+4. Revisar las varianzas de cada nivel
+5. Informar de efectos fijos, varianzas y número de grupos
+:::
+
+## Reto evaluable {#reto-c12}
+
+::: {.callout-important appearance="simple" icon="false"}
+## Reto del capítulo 12 · Un análisis multinivel
+1. Elige unos datos agrupados (propios o `centros.csv`) y describe sus niveles.
+2. Calcula la ICC y el efecto de diseño.
+3. Compara el análisis ingenuo, el agregado y el multinivel (con lme4 en tu ordenador).
+4. Explica qué análisis eliges y por qué, e informa del resultado.
+
+**Entrega:** con la [plantilla de entrega](plantillas/entrega_reto.qmd). Este reto **no tiene solución en el libro**.
+:::
+
+## Autoevaluación
+
+Responde a todas las preguntas y pulsa **Mostrar respuestas**. No cuenta para la nota.
+
+::: {.webex-check .webex-box}
+1. Ignorar la agrupación de los datos hace que los errores típicos sean demasiado {{< mcq "grandes" "*pequeños" "exactos" >}}
+2. La proporción de la variación debida a diferencias entre grupos es la correlación {{< fitb "intraclase" ignorecase=true >}}
+3. Con ICC = 0, el grupo no influye en la respuesta. {{< torf true >}}
+4. El efecto de diseño se calcula como 1 + (n − 1) × {{< mcq "n" "*ICC" "τ" >}}
+5. Interpretar una relación entre medias de grupos como si fuera individual es la falacia {{< fitb "ecológica" "ecologica" ignorecase=true >}}
+6. En `lmer(nota ~ horas + (1 | centro))`, `(1 | centro)` es un intercepto aleatorio. {{< torf true >}}
+7. Un modelo multinivel funciona bien con tres grupos. {{< torf false >}}
+8. ¿Por qué el modelo multinivel es preferible al agregado?
+
+{{< longmcq "Porque da siempre valores p más pequeños" "*Porque usa la información de los individuos y respeta la agrupación" "Porque no necesita supuestos" >}}
+:::
+
+::: {.webex-solution boton="Ver explicaciones"}
+- El análisis cree tener más información de la que tiene.
+- *Intraclass correlation*.
+- Toda la variación está dentro de los grupos.
+- El tamaño del grupo multiplica el efecto de la ICC.
+- Las relaciones agregadas pueden no valer para los individuos.
+- Cada centro tiene su propia media.
+- Hacen falta bastantes grupos para estimar su varianza.
+- Combina lo mejor de los dos análisis.
+:::

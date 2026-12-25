@@ -56,6 +56,10 @@ book:
     - 09-remuestreo.qmd
     - 10-glm.qmd
     - 11-metaanalisis.qmd
+    - 12-multinivel.qmd
+    - 13-escalas.qmd
+    - 14-supervivencia.qmd
+    - 15-perdidos.qmd
   appendices:
   - 90-chuleta.qmd
   - 94-laboratorio.qmd

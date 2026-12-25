@@ -4,13 +4,13 @@ engine: markdown
 
 # Guía para el profesorado {#sec-guia}
 
-El libro sirve como manual de un curso de doctorado de estadística aplicada de unas 50-55 horas (once sesiones de 4-5 horas) o como material autónomo. No exige conocimientos previos de R.
+El libro sirve como manual de un curso de doctorado de estadística aplicada de unas 70-75 horas (quince sesiones de 4-5 horas) o como material autónomo. No exige conocimientos previos de R.
 
 ## Propuesta de evaluación
 
 | Actividad | Peso orientativo | Apoyo en el libro |
 |---|---|---|
-| Retos evaluables (elegir 7 de 11) | 60 % | Un reto por capítulo, con rúbrica en la plantilla de entrega |
+| Retos evaluables (elegir 9 de 15) | 60 % | Un reto por capítulo, con rúbrica en la plantilla de entrega |
 | Análisis final con datos propios | 30 % | Integra los retos 1, 3, 5 y 6 |
 | Autoevaluaciones y actividades | 10 % | En cada capítulo y en Aula Global |
 
@@ -24,13 +24,13 @@ La rúbrica común valora la pregunta y el diseño (20 %), el análisis correcto
 
 ## Actividades interactivas y laboratorios
 
-Laboratorios que se usan sin programar: cuarteto de Anscombe, baile de los intervalos de confianza, distribución de los valores *p*, potencia, puntos con palanca en regresión actualización bayesiana Beta-Binomial, curva logística y peso de un estudio nuevo en un meta-análisis. En el PDF y el EPUB, las actividades aparecen en papel con su solución.
+Laboratorios que se usan sin programar: cuarteto de Anscombe, baile de los intervalos de confianza, distribución de los valores *p*, potencia, puntos con palanca en regresión actualización bayesiana Beta-Binomial, curva logística, peso de un estudio nuevo en un meta-análisis, efecto de diseño en datos agrupados, alfa y número de ítems, sesgo de ignorar la censura y sesgo de los casos completos. En el PDF y el EPUB, las actividades aparecen en papel con su solución.
 
 ## Autoevaluación en Aula Global
 
 Las preguntas están exportadas a **Moodle XML** en la carpeta `moodle/` del repositorio.
 
-**Descarga el banco de preguntas:** [todo el libro (Moodle XML)](moodle/autoevaluacion_todo.xml) · por capítulo: [00](moodle/autoevaluacion_00_r_en_el_libro.xml) · [01](moodle/autoevaluacion_01_pensar.xml) · [02](moodle/autoevaluacion_02_describir.xml) · [03](moodle/autoevaluacion_03_estimar.xml) · [04](moodle/autoevaluacion_04_contrastes.xml) · [05](moodle/autoevaluacion_05_efecto_potencia.xml) · [06](moodle/autoevaluacion_06_regresion.xml) · [07](moodle/autoevaluacion_07_bayes.xml) · [08](moodle/autoevaluacion_08_categoricos.xml) · [09](moodle/autoevaluacion_09_remuestreo.xml) · [10](moodle/autoevaluacion_10_glm.xml) · [11](moodle/autoevaluacion_11_metaanalisis.xml)
+**Descarga el banco de preguntas:** [todo el libro (Moodle XML)](moodle/autoevaluacion_todo.xml) · por capítulo: [00](moodle/autoevaluacion_00_r_en_el_libro.xml) · [01](moodle/autoevaluacion_01_pensar.xml) · [02](moodle/autoevaluacion_02_describir.xml) · [03](moodle/autoevaluacion_03_estimar.xml) · [04](moodle/autoevaluacion_04_contrastes.xml) · [05](moodle/autoevaluacion_05_efecto_potencia.xml) · [06](moodle/autoevaluacion_06_regresion.xml) · [07](moodle/autoevaluacion_07_bayes.xml) · [08](moodle/autoevaluacion_08_categoricos.xml) · [09](moodle/autoevaluacion_09_remuestreo.xml) · [10](moodle/autoevaluacion_10_glm.xml) · [11](moodle/autoevaluacion_11_metaanalisis.xml) · [12](moodle/autoevaluacion_12_multinivel.xml) · [13](moodle/autoevaluacion_13_escalas.xml) · [14](moodle/autoevaluacion_14_supervivencia.xml) · [15](moodle/autoevaluacion_15_perdidos.xml)
 
 ## Diapositivas
 

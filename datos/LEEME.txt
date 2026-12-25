@@ -3,3 +3,9 @@ Datos simulados (semilla 2026) de 120 doctorandos ficticios: grupo (tutoria/cont
 articulos.csv: 300 artículos ficticios simulados (semilla 2026) para el capítulo 10: número de autores, si están en acceso abierto (si/no), antigüedad en años (1-8) y citas recibidas. Las citas siguen una binomial negativa, con más variabilidad de la que supone el modelo de Poisson.
 
 metaanalisis.csv: 12 estudios ficticios simulados (semilla 2027) para el capítulo 11 sobre el efecto de un programa de tutoría: tamaño de cada grupo, diferencia de medias estandarizada (d) y su varianza (var_d).
+
+centros.csv: 600 estudiantes simulados (semilla 2033) de 30 centros, con horas de estudio, si el centro es privado y nota, para el capítulo 12 (datos agrupados).
+
+escala.csv: respuestas simuladas (semilla 2034) de 300 doctorandos a ocho ítems de 1 a 5: a1-a4 (satisfacción con la dirección) y b1-b4 (carga de trabajo); b4 es un ítem deliberadamente problemático. Capítulo 13.
+
+tesis.csv: 160 doctorandos simulados (semilla 2035) con meses de seguimiento, si defendieron la tesis (1) o están censurados (0) y si tenían beca. Capítulo 14.

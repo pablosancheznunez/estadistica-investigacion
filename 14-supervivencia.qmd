@@ -1,0 +1,316 @@
+---
+engine: markdown
+---
+
+# Capítulo 14. Tiempo hasta un evento: análisis de supervivencia {#sec-cap14}
+
+::: {.callout-note appearance="default"}
+## Objetivos
+- Reconocer los datos de tiempo hasta un evento y el problema de la censura.
+- Estimar y representar curvas de Kaplan-Meier y comparar grupos.
+- Interpretar un modelo de riesgos proporcionales de Cox.
+:::
+
+::: {.callout-note appearance="simple" icon="false"}
+## Glosario del capítulo
+[Tiempo hasta el evento](92-glosario.qmd#gl-tiempo-evento) · [Censura](92-glosario.qmd#gl-censura) · [Kaplan-Meier](92-glosario.qmd#gl-km) · [Razón de riesgos](92-glosario.qmd#gl-hr) · [Riesgos proporcionales](92-glosario.qmd#gl-proporcionales)
+:::
+
+::: {.callout-tip appearance="simple" icon="false"}
+## Descargas
+[Plantilla de entrega del reto (.qmd)](plantillas/entrega_reto.qmd){.btn .btn-outline-primary .btn-sm download="entrega_reto.qmd"}
+:::
+
+## Lectura obligatoria
+
+::: {.lectura}
+Clark, T. G.; Bradburn, M. J.; Love, S. B.; Altman, D. G. (2003). [Survival analysis part I: Basic concepts and first analyses](https://doi.org/10.1038/sj.bjc.6601118). *British Journal of Cancer*, 89(2), 232-238.
+:::
+
+## 1. Preguntas sobre «cuándo»
+
+¿Cuánto se tarda en defender una tesis? ¿Cuánto pasa desde el envío de un artículo hasta su publicación, o desde la publicación hasta su primera cita? ¿Cuánto duran los investigadores en la academia tras el doctorado? Son preguntas de **tiempo hasta un evento**. El nombre de «análisis de supervivencia» viene de la medicina, donde el evento era la muerte, pero los métodos valen para cualquier evento.
+
+Su dificultad propia es la **censura**: para algunas personas, el evento aún no ha ocurrido cuando termina el estudio (doctorandos que todavía no han defendido) o dejamos de observarlas (abandonan). No sabemos su tiempo exacto, solo que es **mayor** que el observado.
+
+```{dot}
+//| label: fig-c14-censura
+//| fig-cap: "Seguimiento de cinco doctorandos: unos defienden (evento) y otros quedan censurados."
+//| fig-alt: "Cinco líneas horizontales de distinta longitud, una por doctorando. Tres terminan en un punto relleno, la defensa de la tesis. Dos terminan en un círculo vacío: uno porque el estudio terminó antes de que defendiera y otro porque abandonó."
+digraph {
+  bgcolor="white"; pad=0.2; rankdir=LR; nodesep=0.15;
+  node [shape=plaintext, fontname="Helvetica", fontsize=10];
+  edge [color="#2a78d6", penwidth=2, arrowhead=none];
+  a0 [label="Doctoranda 1"]; a1 [label="● defiende (40 meses)"]; a0 -> a1 [minlen=3];
+  b0 [label="Doctorando 2"]; b1 [label="○ sigue sin defender al final del estudio"]; b0 -> b1 [minlen=5];
+  c0 [label="Doctoranda 3"]; c1 [label="● defiende (52 meses)"]; c0 -> c1 [minlen=4];
+  d0 [label="Doctorando 4"]; d1 [label="○ abandona (18 meses)"]; d0 -> d1 [minlen=2];
+  e0 [label="Doctoranda 5"]; e1 [label="● defiende (46 meses)"]; e0 -> e1 [minlen=3];
+}
+```
+
+Ignorar la censura sesga los resultados: si calculamos la mediana de tiempo **solo de quienes ya defendieron**, excluimos a los más lentos y subestimamos el tiempo.
+
+`datos/tesis.csv` contiene 160 doctorandos **simulados**: meses de seguimiento, si defendieron (1) o están censurados (0), y si tenían beca.
+
+```{webr}
+#| autorun: true
+d <- read.csv("datos/tesis.csv")
+head(d)
+table(defendida = d$defendida)
+tapply(d$meses[d$defendida == 1], d$beca[d$defendida == 1], median)   # ¡sesgado!
+```
+
+## 2. La curva de Kaplan-Meier
+
+El estimador de **Kaplan-Meier** calcula la probabilidad de «seguir sin el evento» a lo largo del tiempo usando a todas las personas mientras están en observación. En cada momento en que ocurre un evento, multiplica la supervivencia anterior por la proporción de quienes, estando aún en riesgo, no experimentan el evento:
+
+$$
+\hat S(t) = \prod_{t_i \le t}\left(1 - \frac{d_i}{n_i}\right)
+$$
+
+donde $d_i$ son los eventos en $t_i$ y $n_i$ las personas en riesgo justo antes.
+
+```{webr}
+#| autorun: true
+km <- function(t, e) {
+  ts <- sort(unique(t[e == 1])); s <- 1; S <- numeric(length(ts))
+  for (i in seq_along(ts)) {
+    n <- sum(t >= ts[i]); di <- sum(t == ts[i] & e == 1)
+    s <- s * (1 - di / n); S[i] <- s
+  }
+  data.frame(meses = ts, sin_defender = S)
+}
+k_si <- km(d$meses[d$beca == "si"], d$defendida[d$beca == "si"])
+k_no <- km(d$meses[d$beca == "no"], d$defendida[d$beca == "no"])
+plot(stepfun(k_si$meses, c(1, k_si$sin_defender)), do.points = FALSE, col = "#2a78d6", lwd = 2,
+     xlim = c(0, 72), ylim = c(0, 1), xlab = "Meses desde el inicio", ylab = "Proporción sin defender", main = "")
+lines(stepfun(k_no$meses, c(1, k_no$sin_defender)), do.points = FALSE, col = "#eb6834", lwd = 2)
+abline(h = 0.5, lty = 2); legend("bottomleft", c("Con beca", "Sin beca"), col = c("#2a78d6", "#eb6834"), lwd = 2, bty = "n")
+```
+
+La **mediana de supervivencia** es el tiempo en que la curva cruza 0,5: la mitad ha defendido. En estos datos, unos 44 meses con beca y 48 sin ella, más que las medianas ingenuas (36 y 38) calculadas solo con quienes defendieron.
+
+### Ejercicio 14.1 {.unnumbered}
+
+Calcula la mediana de Kaplan-Meier del grupo con beca: el primer tiempo en que la proporción sin defender es 0,5 o menos.
+
+```{webr}
+#| exercise: c14_med
+#| setup: true
+d <- read.csv("datos/tesis.csv")
+km <- function(t, e) {
+  ts <- sort(unique(t[e == 1])); s <- 1; S <- numeric(length(ts))
+  for (i in seq_along(ts)) { n <- sum(t >= ts[i]); di <- sum(t == ts[i] & e == 1); s <- s * (1 - di / n); S[i] <- s }
+  data.frame(meses = ts, sin_defender = S)
+}
+k_si <- km(d$meses[d$beca == "si"], d$defendida[d$beca == "si"])
+```
+
+```{webr}
+#| exercise: c14_med
+k_si$meses[which(k_si$sin_defender <= ______)[1]]
+```
+
+::: {.hint exercise="c14_med"}
+La mediana es el punto en que la curva llega a la mitad: `0.5`.
+:::
+
+::: {.solution exercise="c14_med"}
+```r
+k_si$meses[which(k_si$sin_defender <= 0.5)[1]]
+```
+44 meses: la mitad de los becados ha defendido a los 44 meses.
+:::
+
+```{webr}
+#| exercise: c14_med
+#| check: true
+ref <- k_si$meses[which(k_si$sin_defender <= 0.5)[1]]
+if (identical(as.numeric(.result), as.numeric(ref))) list(correct = TRUE, message = "Correcto: 44 meses.") else
+  list(correct = FALSE, message = "Compara con 0.5.")
+```
+
+## Laboratorio: el sesgo de ignorar la censura {#lab-c14-censura}
+
+::: {.laboratorio}
+::: {.laboratorio-etiqueta}
+Laboratorio · cálculo en tu navegador
+:::
+
+Simula 300 doctorandos cuyo tiempo real hasta la defensa tiene una mediana de 48 meses. El estudio termina tras un número de meses de seguimiento. Compara la mediana real, la ingenua (solo quienes defendieron) y la de Kaplan-Meier.
+
+```{ojs}
+//| echo: false
+rango = window.Lab.rango
+viewof seg14 = rango("Meses de seguimiento máximo", [24, 96], {value: 54})
+```
+
+```{ojs}
+//| echo: false
+{
+  let x = 2026; const r = () => (x = (x * 16807) % 2147483647) / 2147483647;
+  const esc = 48 / Math.pow(Math.log(2), 1 / 3);
+  const datos = Array.from({length: 300}, () => { const t = Math.round(esc * Math.pow(-Math.log(1 - r()), 1 / 3)), inicio = Math.round(r() * 36), obs = Math.max(1, seg14 - inicio); return t <= obs ? [t, 1] : [obs, 0]; });
+  const def = datos.filter(d => d[1]).map(d => d[0]).sort((a, b) => a - b);
+  const ing = def.length ? def[Math.floor(def.length / 2)] : NaN;
+  const ts = [...new Set(def)].sort((a, b) => a - b); let s = 1, med = NaN;
+  for (const t of ts) { const n = datos.filter(d => d[0] >= t).length, e = datos.filter(d => d[0] === t && d[1]).length; s *= 1 - e / n; if (s <= 0.5) { med = t; break; } }
+  const d = html`<div role="status"></div>`;
+  d.innerHTML = `<p>Defendieron durante el estudio: <strong>${def.length}</strong> de 300 (${Math.round(def.length / 3)} %).</p>
+    <ul><li>Mediana real: <strong>48</strong> meses</li><li>Mediana ingenua (solo quienes defendieron): <strong>${ing}</strong> meses</li><li>Mediana de Kaplan-Meier: <strong>${isNaN(med) ? "no alcanzada" : med + " meses"}</strong></li></ul>
+    <p class="${Math.abs(ing - 48) < 4 ? "lab-bien" : "lab-mal"}">${Math.abs(ing - 48) < 4 ? "Con un seguimiento largo, el sesgo de la mediana ingenua es pequeño." : "Con mucha censura, la mediana ingenua subestima el tiempo; Kaplan-Meier lo corrige."}</p>`;
+  return d;
+}
+```
+:::
+
+## 3. Comparar grupos: prueba de log-rank y modelo de Cox
+
+Para comparar curvas se usa la **prueba de log-rank**. Para estimar el efecto de una o varias variables se usa el **modelo de riesgos proporcionales de Cox**, cuyo resultado es la **razón de riesgos** (*hazard ratio*, HR): cuánto se multiplica el «riesgo instantáneo» del evento. En tu ordenador, con el paquete **survival** (incluido en R):
+
+```r
+library(survival)
+fit <- survfit(Surv(meses, defendida) ~ beca, data = d)   # Kaplan-Meier
+plot(fit); survdiff(Surv(meses, defendida) ~ beca, data = d)   # log-rank
+cox <- coxph(Surv(meses, defendida) ~ beca, data = d)
+summary(cox)   # exp(coef) es la razón de riesgos
+cox.zph(cox)   # comprueba el supuesto de riesgos proporcionales
+```
+
+Un HR de 1,6 para la beca significaría que, en cualquier momento, los becados tienen un 60 % más de «ritmo» de defensa que los no becados. Cuidado con el lenguaje: cuando el evento es deseable (defender), un HR mayor que 1 es bueno.
+
+::: {.callout-warning}
+## Eventos que compiten y supuestos
+Abandonar el doctorado no es lo mismo que «aún no haber defendido»: es un **evento competitivo** que impide la defensa. Tratar el abandono como censura supone que quienes abandonan habrían defendido al mismo ritmo que los demás, lo que rara vez es cierto. Hay métodos de **riesgos competitivos** para estos casos. Además, el modelo de Cox supone que el efecto (HR) es constante en el tiempo; compruébalo.
+:::
+
+### Ejercicio 14.2 {.unnumbered}
+
+¿Qué proporción de becados seguía sin defender a los 48 meses? Toma el último valor de la curva en un tiempo menor o igual que 48.
+
+```{webr}
+#| exercise: c14_48
+#| setup: true
+d <- read.csv("datos/tesis.csv")
+km <- function(t, e) {
+  ts <- sort(unique(t[e == 1])); s <- 1; S <- numeric(length(ts))
+  for (i in seq_along(ts)) { n <- sum(t >= ts[i]); di <- sum(t == ts[i] & e == 1); s <- s * (1 - di / n); S[i] <- s }
+  data.frame(meses = ts, sin_defender = S)
+}
+k_si <- km(d$meses[d$beca == "si"], d$defendida[d$beca == "si"])
+```
+
+```{webr}
+#| exercise: c14_48
+k_si$sin_defender[max(which(k_si$meses <= ______))]
+```
+
+::: {.hint exercise="c14_48"}
+El horizonte es `48` meses.
+:::
+
+::: {.solution exercise="c14_48"}
+```r
+k_si$sin_defender[max(which(k_si$meses <= 48))]
+```
+≈ 0,30: a los cuatro años, el 70 % de los becados había defendido según Kaplan-Meier.
+:::
+
+```{webr}
+#| exercise: c14_48
+#| check: true
+ref <- k_si$sin_defender[max(which(k_si$meses <= 48))]
+if (isTRUE(all.equal(as.numeric(.result), ref))) list(correct = TRUE, message = "Correcto: ≈ 0,30.") else
+  list(correct = FALSE, message = "Usa 48 como horizonte.")
+```
+
+## Caso práctico resuelto
+
+::: {.callout-note appearance="simple" icon="false"}
+## ¿Cuánto tarda en citarse un artículo?
+Una investigadora estudia el tiempo desde la publicación hasta la primera cita de 2000 artículos de su campo.
+
+1. **Evento**: primera cita en OpenAlex. **Censura**: artículos sin citas en la fecha de descarga.
+2. **Kaplan-Meier** por acceso abierto o cerrado: mediana de 14 meses en abierto y 19 en cerrado.
+3. **Cox** con acceso abierto, número de autores y año: HR = 1,25 para el acceso abierto.
+4. **Supuestos**: el HR disminuye con el tiempo (la ventaja se concentra en el primer año); lo informa e incluye el acceso abierto como efecto dependiente del tiempo.
+5. **Límite**: observacional, con posible sesgo de selección (capítulo 10).
+:::
+
+## Ejercicios graduados
+
+**Básico.** Pon dos ejemplos de tiempo hasta un evento en tu área e indica qué sería la censura.
+
+::: {.webex-solution boton="Ver solución"}
+Por ejemplo: tiempo hasta la primera publicación de un doctorando (censura: no ha publicado al final del estudio); tiempo hasta la retractación de un artículo (censura: no retractado en la fecha de análisis).
+:::
+
+**Intermedio.** Calcula la mediana de Kaplan-Meier del grupo sin beca y compárala con la ingenua.
+
+::: {.webex-solution boton="Ver solución"}
+`k_no$meses[which(k_no$sin_defender <= 0.5)[1]]` da 48 meses, frente a 38 de la mediana ingenua: ignorar la censura subestima el tiempo en unos diez meses.
+:::
+
+**Avanzado.** En tu ordenador, ajusta el modelo de Cox con survival, interpreta el HR de la beca y comprueba el supuesto de riesgos proporcionales.
+
+::: {.webex-solution boton="Ver solución"}
+`summary(coxph(Surv(meses, defendida) ~ beca, data = d))` y `cox.zph()`. Un valor *p* pequeño en `cox.zph` indicaría que el efecto cambia con el tiempo; en ese caso, describe el efecto por periodos o usa un término dependiente del tiempo.
+:::
+
+## Actividades
+
+::: {.clasificar #ia-c14-censura titulo="¿Evento o censura?" categorias="Evento|Censura"}
+- Una doctoranda defiende su tesis a los 44 meses → Evento
+- Un doctorando sigue sin defender cuando acaba el estudio → Censura
+- Un artículo recibe su primera cita → Evento
+- Un artículo publicado el mes pasado aún no tiene citas → Censura
+:::
+
+::: {.ordenar #ia-c14-pasos titulo="Ordena un análisis de supervivencia"}
+1. Definir el origen del tiempo y el evento
+2. Identificar la censura y los eventos competitivos
+3. Estimar las curvas de Kaplan-Meier
+4. Comparar grupos y ajustar un modelo de Cox
+5. Verificar el supuesto de riesgos proporcionales
+:::
+
+## Reto evaluable {#reto-c14}
+
+::: {.callout-important appearance="simple" icon="false"}
+## Reto del capítulo 14 · Tiempo hasta un evento
+1. Elige una pregunta de tiempo hasta un evento (propia o con `tesis.csv`).
+2. Define con precisión el origen, el evento y la censura.
+3. Estima las curvas de Kaplan-Meier por grupos y sus medianas.
+4. Ajusta un modelo de Cox en tu ordenador, interpreta el HR y discute los supuestos.
+
+**Entrega:** con la [plantilla de entrega](plantillas/entrega_reto.qmd). Este reto **no tiene solución en el libro**.
+:::
+
+## Autoevaluación
+
+Responde a todas las preguntas y pulsa **Mostrar respuestas**. No cuenta para la nota.
+
+::: {.webex-check .webex-box}
+1. Cuando el evento aún no ha ocurrido al terminar la observación, el dato está {{< fitb "censurado" ignorecase=true >}}
+2. Calcular la mediana solo con quienes tuvieron el evento {{< mcq "es correcto" "*subestima el tiempo" "sobrestima el tiempo siempre" >}}
+3. El estimador que tiene en cuenta la censura para estimar la curva es el de {{< mcq "Pearson" "*Kaplan-Meier" "Spearman" >}}
+4. La mediana de supervivencia es el tiempo en que la curva cruza 0,5. {{< torf true >}}
+5. El modelo de Cox estima razones de {{< fitb "riesgos" ignorecase=true >}}
+6. Si el evento es deseable, un HR mayor que 1 indica un efecto favorable. {{< torf true >}}
+7. Abandonar el doctorado se puede tratar siempre como una censura más. {{< torf false >}}
+8. ¿Qué supone el modelo de Cox?
+
+{{< longmcq "Que todos los tiempos son normales" "*Que la razón de riesgos es constante en el tiempo" "Que no hay censura" >}}
+:::
+
+::: {.webex-solution boton="Ver explicaciones"}
+- Solo sabemos que el tiempo es mayor que el observado.
+- Excluye a los más lentos.
+- Usa a cada persona mientras está en riesgo.
+- La mitad ha tenido el evento.
+- *Hazard ratio*.
+- El ritmo del evento es mayor.
+- Es un evento competitivo.
+- Riesgos proporcionales.
+:::

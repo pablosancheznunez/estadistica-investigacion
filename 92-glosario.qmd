@@ -190,3 +190,60 @@ Figura de un meta-análisis con el efecto e intervalo de cada estudio y un rombo
 
 ### Gráfico de embudo {#gl-embudo}
 Gráfico del efecto de cada estudio frente a su precisión; su asimetría puede indicar sesgo de publicación (funnel plot). → [Capítulo 11](11-metaanalisis.qmd)
+
+### Datos agrupados {#gl-agrupados}
+Datos en los que las observaciones pertenecen a grupos (estudiantes en centros, mediciones en personas) y no son independientes. → [Capítulo 12](12-multinivel.qmd)
+
+### Correlación intraclase {#gl-icc}
+Proporción de la variación total debida a diferencias entre grupos (ICC). → [Capítulo 12](12-multinivel.qmd)
+
+### Modelo multinivel {#gl-multinivel}
+Modelo que incluye efectos fijos y efectos aleatorios para representar datos agrupados en varios niveles (modelo de efectos mixtos). → [Capítulo 12](12-multinivel.qmd)
+
+### Efecto aleatorio {#gl-efecto-aleatorio}
+Desviación de cada grupo respecto de la media general, tratada como una variable aleatoria con su propia varianza. → [Capítulo 12](12-multinivel.qmd)
+
+### Falacia ecológica {#gl-falacia-ecologica}
+Error de interpretar una relación entre medias de grupos como si valiera para los individuos. → [Capítulo 12](12-multinivel.qmd)
+
+### Fiabilidad {#gl-fiabilidad}
+Consistencia de una medida: grado en que sus ítems apuntan en la misma dirección o en que una repetición daría resultados parecidos. → [Capítulo 13](13-escalas.qmd)
+
+### Omega de McDonald {#gl-omega}
+Coeficiente de fiabilidad basado en las cargas de un modelo factorial, que admite ítems con distintas cargas. → [Capítulo 13](13-escalas.qmd)
+
+### Análisis factorial {#gl-factorial}
+Método que explica las correlaciones entre ítems mediante un número pequeño de factores latentes; puede ser exploratorio o confirmatorio. → [Capítulo 13](13-escalas.qmd)
+
+### Carga factorial {#gl-carga}
+Relación entre un ítem y un factor; aproximadamente, su correlación. → [Capítulo 13](13-escalas.qmd)
+
+### Tiempo hasta el evento {#gl-tiempo-evento}
+Variable que mide cuánto tarda en ocurrir un evento (una defensa, una cita, un abandono) desde un origen definido. → [Capítulo 14](14-supervivencia.qmd)
+
+### Censura {#gl-censura}
+Situación en la que solo se sabe que el tiempo hasta el evento es mayor que el observado, porque el evento no había ocurrido al terminar la observación. → [Capítulo 14](14-supervivencia.qmd)
+
+### Kaplan-Meier {#gl-km}
+Estimador de la curva de supervivencia que tiene en cuenta la censura. → [Capítulo 14](14-supervivencia.qmd)
+
+### Razón de riesgos {#gl-hr}
+Cociente entre los riesgos instantáneos del evento de dos grupos, estimado por el modelo de Cox (hazard ratio). → [Capítulo 14](14-supervivencia.qmd)
+
+### Riesgos proporcionales {#gl-proporcionales}
+Supuesto del modelo de Cox según el cual la razón de riesgos es constante en el tiempo. → [Capítulo 14](14-supervivencia.qmd)
+
+### Datos perdidos {#gl-perdidos}
+Valores que deberían estar en los datos y faltan; su efecto depende del mecanismo de pérdida. → [Capítulo 15](15-perdidos.qmd)
+
+### MCAR {#gl-mcar}
+Pérdida completamente al azar: no depende de ninguna variable, observada o no. → [Capítulo 15](15-perdidos.qmd)
+
+### MAR {#gl-mar}
+Pérdida al azar condicional: depende solo de variables observadas. → [Capítulo 15](15-perdidos.qmd)
+
+### MNAR {#gl-mnar}
+Pérdida no al azar: depende del propio valor que falta. → [Capítulo 15](15-perdidos.qmd)
+
+### Imputación múltiple {#gl-imputacion-multiple}
+Método que crea varios conjuntos de datos con valores plausibles para los perdidos, analiza cada uno y combina los resultados con las reglas de Rubin. → [Capítulo 15](15-perdidos.qmd)

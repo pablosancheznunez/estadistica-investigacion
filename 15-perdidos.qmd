@@ -1,0 +1,309 @@
+---
+engine: markdown
+---
+
+# Capítulo 15. Datos perdidos {#sec-cap15}
+
+::: {.callout-note appearance="default"}
+## Objetivos
+- Distinguir los mecanismos de pérdida de datos (MCAR, MAR y MNAR) y sus consecuencias.
+- Comprobar con simulaciones por qué el análisis de casos completos y la imputación por la media pueden sesgar los resultados.
+- Aplicar la imputación múltiple e informar de los datos perdidos con transparencia.
+:::
+
+::: {.callout-note appearance="simple" icon="false"}
+## Glosario del capítulo
+[Datos perdidos](92-glosario.qmd#gl-perdidos) · [MCAR](92-glosario.qmd#gl-mcar) · [MAR](92-glosario.qmd#gl-mar) · [MNAR](92-glosario.qmd#gl-mnar) · [Imputación múltiple](92-glosario.qmd#gl-imputacion-multiple)
+:::
+
+::: {.callout-tip appearance="simple" icon="false"}
+## Descargas
+[Plantilla de entrega del reto (.qmd)](plantillas/entrega_reto.qmd){.btn .btn-outline-primary .btn-sm download="entrega_reto.qmd"}
+:::
+
+## Lectura obligatoria
+
+::: {.lectura}
+Sterne, J. A. C. *et al.* (2009). [Multiple imputation for missing data in epidemiological and clinical research: Potential and pitfalls](https://doi.org/10.1136/bmj.b2393). *BMJ*, 338, b2393.
+:::
+
+### Lecturas complementarias {.unnumbered}
+
+- @vanbuuren2011 — El paquete mice: cómo funciona la imputación múltiple por ecuaciones encadenadas.
+
+## 1. Casi siempre faltan datos
+
+Encuestados que no responden a una pregunta, artículos sin resumen en una base de datos, participantes que abandonan un estudio longitudinal: los **datos perdidos** son la norma. La pregunta clave no es cuántos faltan, sino **por qué** faltan, porque de ello depende que el análisis esté sesgado.
+
+| Mecanismo | Significa | Ejemplo | Casos completos |
+|---|---|---|---|
+| **MCAR** (completamente al azar) | La pérdida no depende de nada | Se perdió al azar una hoja de respuestas | Sin sesgo, pero se pierde potencia |
+| **MAR** (al azar condicional) | Depende de variables **observadas** | Los más jóvenes responden menos sobre ingresos, y la edad está en los datos | Puede sesgar; la imputación lo corrige |
+| **MNAR** (no al azar) | Depende del **propio valor perdido** | Quienes tienen peores notas no las declaran | Sesga; ningún método lo corrige del todo |
+
+: Mecanismos de pérdida de datos {#tbl-c15-mecanismos}
+
+No se puede saber con los datos si la pérdida es MAR o MNAR: requiere razonar sobre el proceso que genera los datos. Por eso se recomiendan **análisis de sensibilidad**.
+
+## 2. Una simulación: qué pasa con cada método
+
+Simulamos 1000 estudiantes con horas de estudio y nota (relación conocida: 0,2 puntos por hora) y quitamos notas con distintos mecanismos:
+
+```{webr}
+#| autorun: true
+set.seed(2026)
+n <- 1000
+horas <- rnorm(n, 10, 3)
+nota <- 4 + 0.2 * horas + rnorm(n, 0, 1)
+c(media_real = mean(nota))
+
+# MAR: quienes estudian poco tienden a no declarar la nota (la pérdida depende de horas)
+p_mar <- plogis(-(horas - 9))
+nota_mar <- ifelse(runif(n) < p_mar, NA, nota)
+# MNAR: quienes tienen notas bajas tienden a no declararla (depende de la propia nota)
+p_mnar <- plogis(-(nota - 6) * 2)
+nota_mnar <- ifelse(runif(n) < p_mnar, NA, nota)
+round(c(perdidos_MAR = mean(is.na(nota_mar)), perdidos_MNAR = mean(is.na(nota_mnar))), 2)
+round(c(media_cc_MAR = mean(nota_mar, na.rm = TRUE), media_cc_MNAR = mean(nota_mnar, na.rm = TRUE)), 2)
+```
+
+En los dos casos, la media de los casos completos **sobrestima** la nota media real, porque faltan sobre todo las notas bajas.
+
+### Imputación por la media: una mala idea
+
+Sustituir los perdidos por la media no corrige el sesgo y además **reduce artificialmente la variabilidad** (y los errores típicos):
+
+```{webr}
+#| autorun: true
+imp_media <- ifelse(is.na(nota_mar), mean(nota_mar, na.rm = TRUE), nota_mar)
+round(c(sd_real = sd(nota), sd_imputada_media = sd(imp_media)), 2)
+round(cor(horas, nota), 2); round(cor(horas, imp_media), 2)   # la correlación se atenúa
+```
+
+### Imputación por regresión con error
+
+Con MAR, la información de las horas permite predecir las notas perdidas. Si a la predicción se le añade un error aleatorio (para conservar la variabilidad), la media se recupera:
+
+```{webr}
+#| autorun: true
+obs <- !is.na(nota_mar)
+m <- lm(nota_mar ~ horas, subset = obs)
+pred <- predict(m, newdata = data.frame(horas = horas[!obs])) + rnorm(sum(!obs), 0, sigma(m))
+imp_reg <- nota_mar; imp_reg[!obs] <- pred
+round(c(real = mean(nota), casos_completos = mean(nota_mar, na.rm = TRUE), imputacion = mean(imp_reg)), 2)
+```
+
+La **imputación múltiple** repite este proceso varias veces (por ejemplo, 20), analiza cada conjunto imputado y combina los resultados con las **reglas de Rubin**, de modo que los errores típicos reflejan también la incertidumbre de la imputación.
+
+### Ejercicio 15.1 {.unnumbered}
+
+Calcula la proporción de notas perdidas en el escenario MAR.
+
+```{webr}
+#| exercise: c15_prop
+#| setup: true
+set.seed(2026)
+n <- 1000; horas <- rnorm(n, 10, 3); nota <- 4 + 0.2 * horas + rnorm(n, 0, 1)
+nota_mar <- ifelse(runif(n) < plogis(-(horas - 9)), NA, nota)
+```
+
+```{webr}
+#| exercise: c15_prop
+mean(______(nota_mar))
+```
+
+::: {.hint exercise="c15_prop"}
+La función que devuelve TRUE para los valores perdidos es `is.na()`.
+:::
+
+::: {.solution exercise="c15_prop"}
+```r
+mean(is.na(nota_mar))
+```
+En torno al 40 %. Con tantos perdidos, el método elegido cambia mucho los resultados.
+:::
+
+```{webr}
+#| exercise: c15_prop
+#| check: true
+if (isTRUE(all.equal(as.numeric(.result), mean(is.na(nota_mar))))) list(correct = TRUE, message = "Correcto.") else
+  list(correct = FALSE, message = "Usa is.na().")
+```
+
+## Laboratorio: casos completos frente a imputación {#lab-c15-sesgo}
+
+::: {.laboratorio}
+::: {.laboratorio-etiqueta}
+Laboratorio · cálculo en tu navegador
+:::
+
+La nota media real es 6. Cambia cuánto depende la pérdida de las horas (MAR) y de la propia nota (MNAR), y compara la media de los casos completos con la de la imputación por regresión.
+
+```{ojs}
+//| echo: false
+rango = window.Lab.rango
+viewof wmar = rango("Dependencia de las horas (MAR)", [0, 2], {step: 0.1, value: 1, formato: x => x.toFixed(1).replace(".", ",")})
+viewof wmnar = rango("Dependencia de la propia nota (MNAR)", [0, 3], {step: 0.1, value: 0, formato: x => x.toFixed(1).replace(".", ",")})
+```
+
+```{ojs}
+//| echo: false
+{
+  let x = 7; const u = () => (x = (x * 16807) % 2147483647) / 2147483647, g = () => Math.sqrt(-2 * Math.log(u())) * Math.cos(2 * Math.PI * u());
+  const N = 2000, H = [], Y = [], O = [];
+  for (let i = 0; i < N; i++) { const h = 10 + 3 * g(), y = 4 + 0.2 * h + g(); const p = 1 / (1 + Math.exp(wmar * (h - 10) + wmnar * (y - 6))); H.push(h); Y.push(y); O.push(u() >= p * 0.8); }
+  const io = O.map((o, i) => o ? i : -1).filter(i => i >= 0), mh = io.reduce((s, i) => s + H[i], 0) / io.length, my = io.reduce((s, i) => s + Y[i], 0) / io.length;
+  const b = io.reduce((s, i) => s + (H[i] - mh) * (Y[i] - my), 0) / io.reduce((s, i) => s + (H[i] - mh) ** 2, 0), a = my - b * mh;
+  const imp = H.map((h, i) => O[i] ? Y[i] : a + b * h).reduce((s, v) => s + v, 0) / N;
+  const f = v => v.toFixed(2).replace(".", ",");
+  const d = html`<div role="status"></div>`;
+  d.innerHTML = `<p>Perdidos: <strong>${Math.round(100 * (1 - io.length / N))} %</strong></p><ul><li>Media real: <strong>${f(Y.reduce((s, v) => s + v, 0) / N)}</strong></li><li>Casos completos: <strong>${f(my)}</strong></li><li>Imputación por regresión con las horas: <strong>${f(imp)}</strong></li></ul>
+    <p class="${wmnar < 0.3 ? "lab-bien" : "lab-mal"}">${wmnar < 0.3 ? "Con una pérdida MAR, la imputación usando las horas recupera la media." : "Con MNAR, ni los casos completos ni la imputación eliminan el sesgo: hace falta un análisis de sensibilidad."}</p>`;
+  return d;
+}
+```
+:::
+
+## 3. Imputación múltiple en la práctica
+
+En tu ordenador, el paquete **mice** [@vanbuuren2011] hace la imputación múltiple por ecuaciones encadenadas:
+
+```r
+library(mice)
+imp <- mice(datos, m = 20, seed = 2026)          # 20 conjuntos imputados
+fit <- with(imp, lm(nota ~ horas + grupo))        # el análisis en cada conjunto
+summary(pool(fit))                                # combinación con las reglas de Rubin
+```
+
+@sterne2009 dan recomendaciones que siguen vigentes: incluir en el modelo de imputación las variables del análisis (también la respuesta) y las que predicen la pérdida; imputar suficientes conjuntos; comparar con el análisis de casos completos; y describir con detalle el procedimiento.
+
+### Ejercicio 15.2 {.unnumbered}
+
+Calcula la desviación típica de las notas imputadas por la media y compárala con la real.
+
+```{webr}
+#| exercise: c15_sd
+#| setup: true
+set.seed(2026)
+n <- 1000; horas <- rnorm(n, 10, 3); nota <- 4 + 0.2 * horas + rnorm(n, 0, 1)
+nota_mar <- ifelse(runif(n) < plogis(-(horas - 9)), NA, nota)
+imp_media <- ifelse(is.na(nota_mar), mean(nota_mar, na.rm = TRUE), nota_mar)
+```
+
+```{webr}
+#| exercise: c15_sd
+______(imp_media)
+```
+
+::: {.hint exercise="c15_sd"}
+La desviación típica se calcula con `sd()`.
+:::
+
+::: {.solution exercise="c15_sd"}
+```r
+sd(imp_media)
+```
+Mucho menor que la real (≈ 1,13): imputar por la media inventa una precisión que no existe.
+:::
+
+```{webr}
+#| exercise: c15_sd
+#| check: true
+if (isTRUE(all.equal(as.numeric(.result), sd(imp_media)))) list(correct = TRUE, message = "Correcto: la variabilidad se reduce.") else
+  list(correct = FALSE, message = "Usa sd().")
+```
+
+## 4. Informar de los datos perdidos
+
+- Cuántos datos faltan en cada variable y en cuántos casos (tabla o figura de patrones).
+- Qué mecanismo es plausible y por qué; qué variables se asocian con la pérdida.
+- Qué método se usó (casos completos, imputación múltiple con cuántos conjuntos y qué variables) y los resultados del análisis de casos completos como comparación.
+- Un análisis de sensibilidad si se sospecha MNAR.
+
+## Caso práctico resuelto
+
+::: {.callout-note appearance="simple" icon="false"}
+## Una encuesta a doctorandos con un 30 % de no respuesta en ingresos
+1. **Exploración**: la no respuesta en ingresos es mayor entre los más jóvenes y los que no tienen beca, variables observadas: plausiblemente MAR.
+2. **Imputación múltiple** con mice (m = 30), incluyendo edad, beca, área, satisfacción (la respuesta del análisis) e ingresos.
+3. **Análisis** en cada conjunto y combinación de resultados.
+4. **Comparación**: los casos completos subestimaban la relación entre ingresos y satisfacción.
+5. **Sensibilidad**: suponiendo que los no respondientes ganan un 10 % menos de lo imputado (MNAR), la conclusión se mantiene.
+:::
+
+## Ejercicios graduados
+
+**Básico.** Clasifica la pérdida: un sensor deja de registrar datos por un fallo eléctrico aleatorio.
+
+::: {.webex-solution boton="Ver solución"}
+MCAR: la pérdida no depende de ninguna variable del estudio. Los casos completos no estarían sesgados, aunque haya menos datos.
+:::
+
+**Intermedio.** Repite la imputación por regresión del escenario MNAR. ¿Recupera la media real?
+
+::: {.webex-solution boton="Ver solución"}
+Sustituye `nota_mar` por `nota_mnar`. La imputación con las horas corrige solo en parte, porque la pérdida depende de la propia nota, que las horas predicen de forma incompleta. Es el caso que exige análisis de sensibilidad.
+:::
+
+**Avanzado.** En tu ordenador, imputa con mice los datos simulados del escenario MAR y compara la pendiente de las horas con la verdadera (0,2).
+
+::: {.webex-solution boton="Ver solución"}
+Crea `datos <- data.frame(horas, nota = nota_mar)`, imputa con `mice(datos, m = 20)` y ajusta `lm(nota ~ horas)` con `with()` y `pool()`. La pendiente debería estar cerca de 0,2 y su intervalo, algo más ancho que con los datos completos.
+:::
+
+## Actividades
+
+::: {.clasificar #ia-c15-mec titulo="¿MCAR, MAR o MNAR?" categorias="MCAR|MAR|MNAR"}
+- Se pierden al azar algunos cuestionarios en el correo → MCAR
+- Las personas mayores responden menos al cuestionario en línea, y la edad se registra → MAR
+- Quienes consumen más alcohol no responden a la pregunta sobre consumo → MNAR
+- Los doctorandos que tienen menos publicaciones no declaran cuántas tienen → MNAR
+:::
+
+::: {.ordenar #ia-c15-pasos titulo="Ordena el tratamiento de los datos perdidos"}
+1. Describir cuántos datos faltan y en qué patrones
+2. Razonar el mecanismo de pérdida más plausible
+3. Imputar con imputación múltiple
+4. Analizar y combinar los resultados
+5. Comparar con casos completos y hacer un análisis de sensibilidad
+:::
+
+## Reto evaluable {#reto-c15}
+
+::: {.callout-important appearance="simple" icon="false"}
+## Reto del capítulo 15 · Datos perdidos en tu estudio
+1. Elige unos datos con valores perdidos (propios o simulados) y describe los patrones.
+2. Argumenta el mecanismo más plausible.
+3. Compara casos completos, imputación por la media e imputación múltiple (mice).
+4. Escribe el párrafo de métodos y un análisis de sensibilidad.
+
+**Entrega:** con la [plantilla de entrega](plantillas/entrega_reto.qmd). Este reto **no tiene solución en el libro**.
+:::
+
+## Autoevaluación
+
+Responde a todas las preguntas y pulsa **Mostrar respuestas**. No cuenta para la nota.
+
+::: {.webex-check .webex-box}
+1. Si la pérdida no depende de nada, los datos son {{< mcq "MAR" "*MCAR" "MNAR" >}}
+2. Si la pérdida depende del propio valor perdido, los datos son {{< fitb "MNAR" ignorecase=true >}}
+3. Con datos MCAR, el análisis de casos completos no está sesgado. {{< torf true >}}
+4. Imputar por la media aumenta la variabilidad de los datos. {{< torf false >}}
+5. Los datos permiten comprobar si la pérdida es MAR o MNAR. {{< torf false >}}
+6. Las reglas que combinan los resultados de la imputación múltiple son las reglas de {{< fitb "Rubin" ignorecase=true >}}
+7. El paquete de R más usado para la imputación múltiple es {{< mcq "lme4" "*mice" "survival" >}}
+8. ¿Qué variables deben incluirse en el modelo de imputación?
+
+{{< longmcq "Solo las que tienen perdidos" "*Las del análisis, incluida la respuesta, y las que predicen la pérdida" "Ninguna, se imputa al azar" >}}
+:::
+
+::: {.webex-solution boton="Ver explicaciones"}
+- Completamente al azar.
+- No al azar.
+- Solo se pierde potencia.
+- La reduce artificialmente.
+- Requiere razonar sobre el proceso.
+- Incluyen la incertidumbre de la imputación.
+- *Multivariate Imputation by Chained Equations*.
+- Si no, se atenúan las relaciones.
+:::

@@ -1,0 +1,294 @@
+---
+engine: markdown
+---
+
+# Capítulo 13. Medir con escalas: fiabilidad y análisis factorial {#sec-cap13}
+
+::: {.callout-note appearance="default"}
+## Objetivos
+- Explicar qué es la fiabilidad de una escala y calcular el alfa de Cronbach y el omega de McDonald.
+- Explorar la estructura de un cuestionario con análisis factorial e identificar ítems problemáticos.
+- Distinguir fiabilidad y validez, e informar de las propiedades de una escala en un artículo.
+:::
+
+::: {.callout-note appearance="simple" icon="false"}
+## Glosario del capítulo
+[Fiabilidad](92-glosario.qmd#gl-fiabilidad) · [Alfa de Cronbach](92-glosario.qmd#gl-alfa) · [Omega de McDonald](92-glosario.qmd#gl-omega) · [Análisis factorial](92-glosario.qmd#gl-factorial) · [Carga factorial](92-glosario.qmd#gl-carga)
+:::
+
+::: {.callout-tip appearance="simple" icon="false"}
+## Descargas
+[Plantilla de entrega del reto (.qmd)](plantillas/entrega_reto.qmd){.btn .btn-outline-primary .btn-sm download="entrega_reto.qmd"}
+:::
+
+## Lectura obligatoria
+
+::: {.lectura}
+McNeish, D. (2018). [Thanks coefficient alpha, we'll take it from here](https://doi.org/10.1037/met0000144). *Psychological Methods*, 23(3), 412-433.
+:::
+
+### Lecturas complementarias {.unnumbered}
+
+- @flake2017 — Cómo se construyen (y se informan mal) las escalas en la investigación publicada.
+
+## 1. Medir lo que no se ve
+
+Satisfacción con el doctorado, ansiedad ante la estadística, actitudes hacia la ciencia abierta: muchas variables de investigación son **constructos** que no se observan directamente. Se miden con **escalas**: varios ítems (normalmente con respuestas de tipo Likert, de 1 a 5) cuya suma o media se interpreta como una medida del constructo.
+
+Una escala debe ser:
+
+- **Fiable**: mide de forma consistente (los ítems apuntan en la misma dirección; una repetición daría resultados parecidos).
+- **Válida**: mide lo que dice medir. Una escala puede ser muy fiable y medir otra cosa.
+
+@flake2017 revisaron escalas publicadas en psicología social y encontraron que muchas se creaban sobre la marcha y se informaba de ellas solo con un alfa, sin evidencias de validez: lo llamaron la «crisis de la medición» oculta tras la de reproducibilidad.
+
+## 2. Los datos
+
+`datos/escala.csv` contiene las respuestas **simuladas** de 300 doctorandos a ocho ítems de 1 a 5. Los ítems `a1`-`a4` deberían medir la **satisfacción con la dirección** de tesis, y `b1`-`b4`, la **carga de trabajo**.
+
+```{webr}
+#| autorun: true
+E <- read.csv("datos/escala.csv")
+head(E, 3)
+round(cor(E), 2)
+```
+
+Los ítems `a` se correlacionan entre sí (en torno a 0,5) y poco con los `b`. Fíjate en `b4`: apenas se correlaciona con nada.
+
+## 3. Fiabilidad: alfa y omega
+
+El **alfa de Cronbach** mide la consistencia interna a partir de las varianzas de los ítems y de la suma:
+
+$$
+\alpha = \frac{k}{k-1}\left(1 - \frac{\sum \sigma^2_{\text{ítem}}}{\sigma^2_{\text{total}}}\right)
+$$
+
+```{webr}
+#| autorun: true
+alfa <- function(X) { k <- ncol(X); k / (k - 1) * (1 - sum(apply(X, 2, var)) / var(rowSums(X))) }
+round(c(satisfaccion = alfa(E[, 1:4]), carga = alfa(E[, 5:8]), carga_sin_b4 = alfa(E[, 5:7])), 2)
+```
+
+La subescala de satisfacción tiene un alfa de 0,80 (bueno, como referencia orientativa); la de carga, 0,56, y sube a 0,68 al quitar `b4`. Un ítem que **baja** el alfa al incluirlo suele estar mal redactado, medir otra cosa o estar invertido.
+
+::: {.callout-warning}
+## Las limitaciones del alfa
+@mcneish2018 recuerda que el alfa supone que todos los ítems miden el constructo con la **misma intensidad** (equivalencia tau), algo que casi nunca se cumple; aumenta con el número de ítems aunque no mejore la medida; y no demuestra que la escala sea unidimensional. Recomienda el **omega de McDonald**, basado en un análisis factorial, que admite ítems con distintas cargas.
+:::
+
+El **omega** se calcula a partir de las **cargas** (λ) de un modelo de un factor: $\omega = (\sum\lambda)^2 / [(\sum\lambda)^2 + \sum(1-\lambda^2)]$.
+
+```{webr}
+#| autorun: true
+f1 <- factanal(E[, 1:4], factors = 1)
+l <- f1$loadings[, 1]
+round(l, 2)
+round(sum(l)^2 / (sum(l)^2 + sum(1 - l^2)), 2)   # omega
+```
+
+### Ejercicio 13.1 {.unnumbered}
+
+Calcula el alfa de la subescala de carga **sin** el ítem `b4`.
+
+```{webr}
+#| exercise: c13_alfa
+#| setup: true
+E <- read.csv("datos/escala.csv")
+alfa <- function(X) { k <- ncol(X); k / (k - 1) * (1 - sum(apply(X, 2, var)) / var(rowSums(X))) }
+```
+
+```{webr}
+#| exercise: c13_alfa
+alfa(E[, c("b1", "b2", "______")])
+```
+
+::: {.hint exercise="c13_alfa"}
+El tercer ítem que queda en la subescala es `b3`.
+:::
+
+::: {.solution exercise="c13_alfa"}
+```r
+alfa(E[, c("b1", "b2", "b3")])
+```
+≈ 0,68, frente a 0,56 con `b4`. Antes de eliminar un ítem, revisa su redacción: si mide algo importante del constructo, quizá haya que reformularlo, no quitarlo.
+:::
+
+```{webr}
+#| exercise: c13_alfa
+#| check: true
+if (isTRUE(all.equal(as.numeric(.result), alfa(E[, c("b1", "b2", "b3")])))) list(correct = TRUE, message = "Correcto: α ≈ 0,68.") else
+  list(correct = FALSE, message = "Incluye b1, b2 y b3.")
+```
+
+## 4. ¿Cuántas dimensiones? Análisis factorial
+
+El **análisis factorial exploratorio** busca un número pequeño de **factores** latentes que expliquen las correlaciones entre ítems. Cada ítem tiene una **carga** en cada factor (su correlación con él, aproximadamente).
+
+```{webr}
+#| autorun: true
+fa2 <- factanal(E, factors = 2, rotation = "promax")
+print(fa2$loadings, cutoff = 0.3)
+```
+
+Aparecen los dos factores esperados: `a1`-`a4` cargan en uno y `b1`-`b3` en otro. `b4` no carga en ninguno (carga < 0,3): es el ítem problemático. La rotación **promax** permite que los factores se correlacionen, lo que suele ser realista.
+
+Para decidir el número de factores se combinan criterios: la teoría que guió el cuestionario, el gráfico de sedimentación, el análisis paralelo (en el paquete **psych**, `fa.parallel()`) y la interpretabilidad. Después, un **análisis factorial confirmatorio** (paquete **lavaan**) pone a prueba la estructura en una muestra nueva.
+
+### Ejercicio 13.2 {.unnumbered}
+
+Extrae la carga del ítem `b4` en el segundo factor.
+
+```{webr}
+#| exercise: c13_carga
+#| setup: true
+E <- read.csv("datos/escala.csv")
+fa2 <- factanal(E, factors = 2, rotation = "promax")
+L <- unclass(fa2$loadings)
+```
+
+```{webr}
+#| exercise: c13_carga
+L["______", 2]
+```
+
+::: {.hint exercise="c13_carga"}
+La fila del ítem se llama `b4`.
+:::
+
+::: {.solution exercise="c13_carga"}
+```r
+L["b4", 2]
+```
+≈ 0,09: `b4` apenas se relaciona con el factor de carga de trabajo.
+:::
+
+```{webr}
+#| exercise: c13_carga
+#| check: true
+if (isTRUE(all.equal(as.numeric(.result), as.numeric(L["b4", 2])))) list(correct = TRUE, message = "Correcto: carga ≈ 0,09, muy baja.") else
+  list(correct = FALSE, message = "Selecciona la fila \"b4\".")
+```
+
+## Laboratorio: el alfa y el número de ítems {#lab-c13-alfa}
+
+::: {.laboratorio}
+::: {.laboratorio-etiqueta}
+Laboratorio · cálculo en tu navegador
+:::
+
+Con una correlación media entre ítems fija, el alfa aumenta al añadir ítems (fórmula de Spearman-Brown). Comprueba que un alfa alto no garantiza que los ítems estén muy relacionados.
+
+```{ojs}
+//| echo: false
+rango = window.Lab.rango
+viewof rbar = rango("Correlación media entre ítems", [0.05, 0.8], {step: 0.01, value: 0.3, formato: x => x.toFixed(2).replace(".", ",")})
+viewof kit = rango("Número de ítems", [2, 40], {value: 6})
+```
+
+```{ojs}
+//| echo: false
+{
+  const a = kit * rbar / (1 + (kit - 1) * rbar);
+  const f = x => x.toFixed(2).replace(".", ",");
+  const d = html`<div role="status"></div>`;
+  d.innerHTML = `<p>Alfa estandarizado: <strong>${f(a)}</strong></p>
+    <p class="${a >= 0.8 ? "lab-bien" : a >= 0.7 ? "lab-medio" : "lab-mal"}">${a >= 0.8 ? "Alfa alto" : a >= 0.7 ? "Alfa aceptable" : "Alfa bajo"}${rbar < 0.2 && a >= 0.7 ? ", pero solo por el número de ítems: la correlación media es baja y la escala podría no ser unidimensional." : "."}</p>`;
+  return d;
+}
+```
+:::
+
+## 5. Informar de una escala
+
+En la sección de métodos, informa de: el origen de la escala (y su adaptación o traducción, si procede), los ítems o dónde consultarlos, el formato de respuesta, la estructura factorial obtenida, la fiabilidad (omega, y alfa si se pide) **en tu muestra** con su intervalo, y las evidencias de validez (relación con otras medidas, estudios previos). Si eliminaste ítems, dilo y justifícalo.
+
+## Caso práctico resuelto
+
+::: {.callout-note appearance="simple" icon="false"}
+## Adaptar al español una escala de actitudes hacia la ciencia abierta
+Un equipo traduce una escala inglesa de 12 ítems y la aplica a 450 investigadores.
+
+1. **Traducción** directa e inversa por dos personas y revisión de cada ítem con cinco investigadores (entrevistas cognitivas).
+2. **Muestra dividida** al azar: 225 para el análisis exploratorio y 225 para el confirmatorio.
+3. **Exploratorio**: análisis paralelo → tres factores; dos ítems con cargas cruzadas se revisan.
+4. **Confirmatorio** con lavaan en la otra mitad: ajuste aceptable.
+5. **Fiabilidad**: omega de 0,78 a 0,86 por subescala.
+6. **Validez**: las puntuaciones se correlacionan con la práctica declarada de depósito de datos.
+:::
+
+## Ejercicios graduados
+
+**Básico.** Busca un artículo de tu área que use una escala y anota qué información da sobre su fiabilidad y validez.
+
+::: {.webex-solution boton="Ver solución"}
+Con frecuencia solo aparece un alfa. Anota si se informa de la estructura factorial, si la fiabilidad es de la muestra del estudio y si hay evidencias de validez; esas ausencias son una limitación que puedes señalar.
+:::
+
+**Intermedio.** Calcula el omega de la subescala de carga con y sin `b4`.
+
+::: {.webex-solution boton="Ver solución"}
+Aplica `factanal(E[, 5:8], 1)` y `factanal(E[, 5:7], 1)` y la fórmula del omega. Con `b4`, su carga casi nula apenas suma al numerador y añade error al denominador.
+:::
+
+**Avanzado.** En tu ordenador, haz un análisis factorial confirmatorio con lavaan del modelo de dos factores sin `b4` e informa de los índices de ajuste.
+
+::: {.webex-solution boton="Ver solución"}
+`cfa("satisf =~ a1 + a2 + a3 + a4; carga =~ b1 + b2 + b3", data = E, ordered = TRUE)` y `fitMeasures()`. Con ítems Likert de cinco puntos conviene tratarlos como ordinales. Informa de CFI, RMSEA y SRMR, sabiendo que los puntos de corte son orientativos.
+:::
+
+## Actividades
+
+::: {.clasificar #ia-c13-concepto titulo="¿Fiabilidad o validez?" categorias="Fiabilidad|Validez"}
+- Los ítems de la escala se correlacionan entre sí → Fiabilidad
+- Las puntuaciones predicen el abandono del doctorado → Validez
+- Repetir la escala dos semanas después da resultados parecidos → Fiabilidad
+- La escala mide la satisfacción y no el estado de ánimo general → Validez
+:::
+
+::: {.ordenar #ia-c13-pasos titulo="Ordena el estudio de una escala"}
+1. Definir el constructo y redactar o adaptar los ítems
+2. Aplicar la escala a una muestra
+3. Explorar la estructura con análisis factorial
+4. Calcular la fiabilidad de cada dimensión
+5. Aportar evidencias de validez
+:::
+
+## Reto evaluable {#reto-c13}
+
+::: {.callout-important appearance="simple" icon="false"}
+## Reto del capítulo 13 · Analizar una escala
+1. Usa una escala de tu investigación (o `escala.csv`) y describe el constructo que mide.
+2. Explora su estructura con análisis factorial.
+3. Calcula alfa y omega de cada dimensión e identifica ítems problemáticos.
+4. Escribe el párrafo de métodos que informa de sus propiedades.
+
+**Entrega:** con la [plantilla de entrega](plantillas/entrega_reto.qmd). Este reto **no tiene solución en el libro**.
+:::
+
+## Autoevaluación
+
+Responde a todas las preguntas y pulsa **Mostrar respuestas**. No cuenta para la nota.
+
+::: {.webex-check .webex-box}
+1. Una escala que mide de forma consistente es {{< mcq "válida" "*fiable" "sesgada" >}}
+2. Una escala muy fiable mide necesariamente lo que dice medir. {{< torf false >}}
+3. El alfa de Cronbach aumenta al añadir ítems aunque no mejore la medida. {{< torf true >}}
+4. El coeficiente de fiabilidad basado en las cargas factoriales es el {{< fitb "omega" ignorecase=true >}} de McDonald
+5. Un ítem con carga baja en todos los factores {{< mcq "es el mejor de la escala" "*probablemente es problemático" "debe duplicarse" >}}
+6. La rotación promax permite que los factores estén correlacionados. {{< torf true >}}
+7. Para poner a prueba una estructura factorial en una muestra nueva se usa el análisis factorial {{< fitb "confirmatorio" ignorecase=true >}}
+8. ¿Qué debe incluir el informe de una escala?
+
+{{< longmcq "Solo el alfa de Cronbach" "*Estructura, fiabilidad en la muestra y evidencias de validez" "Solo los ítems" >}}
+:::
+
+::: {.webex-solution boton="Ver explicaciones"}
+- La validez es otra cosa.
+- Puede medir otro constructo.
+- Spearman-Brown.
+- Admite cargas distintas.
+- No se relaciona con ningún factor.
+- La oblicua es más realista.
+- El exploratorio genera hipótesis; el confirmatorio, las pone a prueba.
+- Fiabilidad sin validez no basta.
+:::
